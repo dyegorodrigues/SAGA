@@ -132,7 +132,7 @@ export function PickScreen({
             <div className="flex items-center gap-1.5">
               <span className="text-xs">🚶</span>
               <span className="text-[10px] md:text-[11px] font-black text-slate-500">
-                Visitante
+                Neste aparelho
               </span>
               <button
                 onClick={() => {
@@ -141,7 +141,7 @@ export function PickScreen({
                 }}
                 className="text-[9px] bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-1.5 py-0.5 rounded transition-all cursor-pointer border-none outline-none shadow-sm"
               >
-                Salvar Nuvem ☁️
+                Conectar Conta Google
               </button>
             </div>
           )}
@@ -169,7 +169,7 @@ export function PickScreen({
 
       {/* Beautiful graphic landscape of characters */}
       <div className="relative h-44 my-4 -mx-4 overflow-hidden rounded-3xl shadow-inner border-2 border-indigo-100" style={{
-        backgroundImage: "url('/mascotes/trex/dojo_pixel_background.webp')",
+        backgroundImage: `url('${import.meta.env.BASE_URL}mascotes/trex/dojo_pixel_background.webp')`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         imageRendering: "pixelated"
@@ -229,7 +229,7 @@ export function PickScreen({
                   {k.name}
                 </div>
                 <div style={{ color: C.sub, fontWeight: 700, fontSize: 12 }} className="mt-0.5">
-                  {k.grade === "pre" ? "👦 Pré-escola • 4 anos" : "🚀 1º ano • 6 anos"}
+                  {k.grade === "pre" ? "👦 Pré-escola • 4–5 anos" : "🚀 1º ano • 6–7 anos"}
                 </div>
               </div>
               <div className="flex flex-col items-end gap-1 flex-shrink-0">
@@ -241,7 +241,7 @@ export function PickScreen({
             </button>
 
             {/* Delete profile option directly on selector card when logged in */}
-            {userEmail && onDeleteKid && (
+            {onDeleteKid && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -258,7 +258,7 @@ export function PickScreen({
         ))}
 
         {/* Add Profile button directly on Selection screen when logged in */}
-        {userEmail && onAddKid && (
+        {onAddKid && (
           <button
             onClick={handleOpenAddModal}
             className="w-full py-4 text-center border-4 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/20 hover:bg-indigo-50/50 rounded-[26px] cursor-pointer transition-all flex items-center justify-center gap-2 font-black text-indigo-600 text-sm"
@@ -505,7 +505,7 @@ export function PickScreen({
                   <div className={`mb-3 p-2 border border-indigo-100 rounded-xl flex items-center gap-3 relative overflow-hidden ${newTheme !== 'trex' ? 'bg-gradient-to-r from-indigo-50/50 to-white' : ''}`}>
                     {newTheme === 'trex' && (
                       <div className="absolute inset-0 z-0 pointer-events-none" style={{
-                        backgroundImage: "url('/mascotes/trex/dojo_pixel_background.webp')",
+                        backgroundImage: `url('${import.meta.env.BASE_URL}mascotes/trex/dojo_pixel_background.webp')`,
                         backgroundSize: "cover",
                         backgroundPosition: "center bottom",
                         imageRendering: "pixelated"

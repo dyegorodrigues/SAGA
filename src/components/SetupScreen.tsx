@@ -303,7 +303,7 @@ export function SetupScreen({ initial, onDone, onLogout }: SetupProps) {
                       <div className={`mb-4 border-2 border-indigo-100 rounded-2xl p-4 flex flex-col items-center justify-center text-center relative overflow-hidden ${k.theme !== 'trex' ? 'bg-gradient-to-b from-indigo-50 to-white' : ''}`}>
                         {k.theme === 'trex' && (
                           <div className="absolute inset-0 z-0 pointer-events-none" style={{
-                            backgroundImage: "url('/mascotes/trex/dojo_pixel_background.webp')",
+                            backgroundImage: `url('${import.meta.env.BASE_URL}mascotes/trex/dojo_pixel_background.webp')`,
                             backgroundSize: "cover",
                             backgroundPosition: "center bottom",
                             imageRendering: "pixelated"

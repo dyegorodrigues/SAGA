@@ -11,8 +11,9 @@ export const MascotEnvironment: React.FC = () => {
   // Caminhos para os assets que pedimos para o usuário upar
   const [activeTheme, setActiveTheme] = useState<"trex" | "trex2">("trex");
   const themeDir = activeTheme === "trex2" ? "Trex2" : "trex";
-  const atlasUrl = `/mascotes/${themeDir}/atlas.json`;
-  const imageUrl = activeTheme === "trex2" ? `/mascotes/${themeDir}/MAGOSHA_spritesheet_4096.png` : `/mascotes/${themeDir}/preview_pro.png`;
+  const assets = `${import.meta.env.BASE_URL}mascotes/${themeDir}/`;
+  const atlasUrl = `${assets}atlas.json`;
+  const imageUrl = `${assets}${activeTheme === "trex2" ? "MAGOSHA_spritesheet_4096.png" : "preview_pro.png"}`;
 
   const {
     currentState,
@@ -97,7 +98,7 @@ export const MascotEnvironment: React.FC = () => {
         /* Dojo Wall */
         .dojo-wall {
           background-color: #e6d5b8;
-          background-image: url('/mascotes/trex/dojo_pixel_background.webp');
+          background-image: url('${import.meta.env.BASE_URL}mascotes/trex/dojo_pixel_background.webp');
           background-size: cover;
           background-position: center bottom;
           image-rendering: pixelated;

@@ -51,6 +51,8 @@ export interface Option {
 
 /** Context from production interactions that do not select a Question option. */
 export interface AnswerMeta {
+  /** Ajuda pedida dentro do palco, como juntar os grupos na soma. */
+  helpUsed?: boolean;
   /**
    * O que a criança fez com as peças no pareamento (N1.01).
    *

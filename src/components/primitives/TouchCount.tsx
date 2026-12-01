@@ -1,6 +1,7 @@
 import React from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { TouchCountSpec, linhasDaCena } from "../../curriculum/procedimentos/touchCountContract";
+import { porExtenso } from "../../curriculum/procedimentos/audioChoiceProcedure";
 import {
   AcaoDeContagem,
   FALA_DO_REPETIDO,
@@ -46,6 +47,7 @@ interface Props {
   /** Recebe o número escolhido e o que a ação revelou. */
   onAnswer?: (valor: number, acao: AcaoDeContagem) => void;
   disabled?: boolean;
+  respostasTentadas?: readonly unknown[];
   /**
    * Quantos alvos já nascem contados.
    *
@@ -94,7 +96,7 @@ const INTERVALO_MINIMO_DO_TIRO = 420;
 /** O canhão. A F27 §3 pede "grande (mínimo 120px)". */
 const CANHAO = 128;
 
-export function TouchCount({ spec, onAnswer, disabled, preenchidos, falar, mostrar }: Props) {
+export function TouchCount({ spec, onAnswer, disabled, respostasTentadas, preenchidos, falar, mostrar }: Props) {
   const semMovimento = useReducedMotion();
   /** A ordem em que cada alvo foi contado. `0` = ainda não contado. */
   // `jaFeitos` da ficha é a âncora do counting-on: os alvos já feitos nascem
@@ -130,6 +132,7 @@ export function TouchCount({ spec, onAnswer, disabled, preenchidos, falar, mostr
     if (perguntando) {
       setRecontou(true);
       setAviso(FALA_DO_REPETIDO);
+      falar?.(FALA_DO_REPETIDO);
       return;
     }
 
@@ -137,13 +140,16 @@ export function TouchCount({ spec, onAnswer, disabled, preenchidos, falar, mostr
       // Regra 2: silêncio é proibido. Responde, e não pune.
       setRepetidos(n => n + 1);
       setAviso(FALA_DO_REPETIDO);
+      falar?.(FALA_DO_REPETIDO);
       return;
     }
     setAviso(null);
     const numero = contados + 1;
     setOrdem(atual => atual.map((o, j) => (j === i ? numero : o)));
     // F01 §4: "a voz fala o número no mesmo instante do salto".
-    falar?.(String(numero));
+    falar?.(numero === spec.total && spec.pergunta
+      ? `${porExtenso(numero)} ... Quantos você viu?`
+      : porExtenso(numero));
   }
 
   /**
@@ -182,13 +188,13 @@ export function TouchCount({ spec, onAnswer, disabled, preenchidos, falar, mostr
     const numero = contados + 1;
     setOrdem(atual => atual.map((o, j) => (j === proximo ? numero : o)));
     // A voz fala o número no MESMO instante do estouro. A competência é oral.
-    falar?.(String(numero));
+    falar?.(porExtenso(numero));
     setSaltando(numero);
     window.setTimeout(() => setSaltando(atual => (atual === numero ? null : atual)), 700);
   }
 
   function responder(n: number) {
-    if (disabled) return;
+    if (disabled || respostasTentadas?.includes(n)) return;
     onAnswer?.(n, {
       marcados: contados,
       total: spec.total,
@@ -221,12 +227,14 @@ export function TouchCount({ spec, onAnswer, disabled, preenchidos, falar, mostr
   React.useEffect(() => { jaEnviou.current = false; }, [spec]);
   React.useEffect(() => {
     if (!terminou || spec.pergunta !== null || disabled || jaEnviou.current) return;
-    jaEnviou.current = true;
-    const t = window.setTimeout(() => responder(spec.total), FECHO_DO_RITMICO_MS);
+    const t = window.setTimeout(() => {
+      jaEnviou.current = true;
+      responder(spec.total);
+    }, FECHO_DO_RITMICO_MS);
     return () => window.clearTimeout(t);
     // `responder` é estável o bastante: depende de `disabled` e `onAnswer`, e
     // ambos entram na lista.
-  }, [terminou, spec, disabled, onAnswer]);
+  }, [terminou, spec, disabled, onAnswer, respostasTentadas]);
 
   /**
    * O que a AULA já marcou — e com que número.
@@ -512,8 +520,8 @@ const FECHO_DO_RITMICO_MS = 900;
                 key={n}
                 type="button"
                 onClick={() => responder(n)}
-                disabled={disabled}
-                className="h-12 w-12 rounded-2xl bg-white text-xl font-black text-slate-800 shadow ring-2 ring-slate-200"
+                disabled={disabled || respostasTentadas?.includes(n)}
+                className="h-12 w-12 rounded-2xl bg-white text-xl font-black text-slate-800 shadow ring-2 ring-slate-200 disabled:opacity-50"
               >
                 {n}
               </button>

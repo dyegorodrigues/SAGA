@@ -69,6 +69,7 @@ type MatriculaQuestion = Question & {
 interface MatriculaSession {
   id: string;
   ladder: MatriculaStep[];
+  results: boolean[];
   track: Track;
   gen(): Question;
   recordTerminal(right: boolean): void;
@@ -126,6 +127,7 @@ function chooseNextAnchor(
 function makeSession(input: Track[]): MatriculaSession {
   const available = placementTracks(input);
   const ladder: MatriculaStep[] = [];
+  const results: boolean[] = [];
   const visited = new Set<string>();
   let currentAnchor = available.has(START_ANCHOR)
     ? START_ANCHOR
@@ -155,6 +157,7 @@ function makeSession(input: Track[]): MatriculaSession {
   const session: MatriculaSession = {
     id,
     ladder,
+    results,
     track: syntheticTrack,
     gen: () => {
       if (!currentAnchor) {
@@ -215,6 +218,7 @@ function makeSession(input: Track[]): MatriculaSession {
     },
     recordTerminal: (right: boolean) => {
       if (!currentAnchor) return;
+      results.push(right);
       currentPairResults.push(right);
       if (currentPairResults.length < 2) return;
 
@@ -281,10 +285,11 @@ export function buildMatriculaLadder(tracks: Track[]): MatriculaStep[] {
 }
 
 /** A trilha sintética da Matrícula. `ladder` é preenchida à medida que a sessão escolhe âncoras. */
-export function buildMatriculaTrack(tracks: Track[]): { track: Track; ladder: MatriculaStep[] } {
+export function buildMatriculaTrack(tracks: Track[]) {
   activeSession = makeSession(tracks);
   pendingSessionId = null;
-  return { track: activeSession.track, ladder: activeSession.ladder };
+  const { track, ladder, results } = activeSession;
+  return { track, ladder, results };
 }
 
 /**
@@ -292,11 +297,11 @@ export function buildMatriculaTrack(tracks: Track[]): { track: Track; ladder: Ma
  * Nunca define `dom`: duas sondas de placement não substituem evidência de
  * domínio multidimensional/retido.
  */
-export function seedFromResults(ladder: MatriculaStep[], results: boolean[]): Record<string, Progress> {
+export function seedFromResults(ladder: MatriculaStep[], results: readonly boolean[]): Record<string, Progress> {
   const today = localDay();
   const seeds: Record<string, Progress> = {};
 
-  for (let i = 0; i + 1 < ladder.length; i += 2) {
+  for (let i = 0; i + 1 < Math.min(ladder.length, results.length); i += 2) {
     const lowStep = ladder[i];
     const highStep = ladder[i + 1];
     if (!lowStep || !highStep || lowStep.trackId !== highStep.trackId) continue;

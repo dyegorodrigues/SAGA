@@ -27,12 +27,14 @@ export function LevelPickerModal({ pickerTrack, prog, onClose, onTrackLvl, onTra
   const levels = Array.from({ length: NIVEIS_POR_COMPETENCIA }, (_, i) => i + 1);
   const templeId = dojoTempleId(pickerTrack.id);
   const dojoCeiling = templeId ? maxEligibleSenseiDojoStepById(templeId, prog) : undefined;
+  const p = prog[pickerTrack.id] || FRESH();
+  const ceiling = dojoCeiling ?? Math.max(p.lvl || 1, p.maxLvl || 1);
 
   // Amostra somente de conteúdo que já é pedagogicamente elegível. Um nível
   // futuro pode aparecer como mapa do caminho, mas não precisa revelar exercício.
   const pickerSamples = useMemo(() => {
     return levels.map((lvl) => {
-      if (dojoCeiling !== undefined && lvl > dojoCeiling) return "";
+      if (lvl > ceiling) return "";
       try {
         const q = pickerTrack.gen(lvl);
         return q.expr || q.prompt || q.big || "";
@@ -40,7 +42,7 @@ export function LevelPickerModal({ pickerTrack, prog, onClose, onTrackLvl, onTra
         return "";
       }
     });
-  }, [pickerTrack, levels, dojoCeiling]);
+  }, [pickerTrack, levels, ceiling]);
 
   const dojoAutoBlocked = dojoCeiling !== undefined && dojoCeiling < 1;
 
@@ -75,7 +77,7 @@ export function LevelPickerModal({ pickerTrack, prog, onClose, onTrackLvl, onTra
           <p className="text-xs text-slate-500 font-bold mt-1">
             {templeId
               ? "Treine à vontade qualquer faixa que o Sensei já abriu."
-              : "Escolha o nível para jogar agora."}
+              : "Escolha um nível que você já alcançou."}
           </p>
           {templeId && dojoCeiling === 0 && (
             <p className="mt-2 text-[11px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
@@ -103,21 +105,20 @@ export function LevelPickerModal({ pickerTrack, prog, onClose, onTrackLvl, onTra
 
         <div className="flex-1 overflow-y-auto space-y-2 pr-1">
           {levels.map((lvl) => {
-            const p = prog[pickerTrack.id] || FRESH();
-            const dojoLocked = dojoCeiling !== undefined && lvl > dojoCeiling;
+            const locked = lvl > ceiling;
             const won = dojoCeiling !== undefined ? lvl <= dojoCeiling : lvl <= (p.maxLvl || p.lvl || 1);
             const atual = dojoCeiling === undefined && lvl === p.lvl;
             return (
               <button
                 key={lvl}
-                disabled={dojoLocked}
+                disabled={locked}
                 onClick={() => {
-                  if (dojoLocked) return;
+                  if (locked) return;
                   sfx.level();
                   onClose();
                   onTrackLvl(pickerTrack, lvl);
                 }}
-                className={`w-full flex items-center gap-3 p-2.5 rounded-2xl border-2 text-left transition-all ${dojoLocked ? "cursor-not-allowed opacity-55 bg-slate-50" : "cursor-pointer active:translate-y-0.5 hover:bg-slate-50"}`}
+                className={`w-full flex items-center gap-3 p-2.5 rounded-2xl border-2 text-left transition-all ${locked ? "cursor-not-allowed opacity-55 bg-slate-50" : "cursor-pointer active:translate-y-0.5 hover:bg-slate-50"}`}
                 style={{ borderColor: atual ? pickerTrack.color : "#E2E8F0", background: atual ? `${pickerTrack.color}14` : undefined }}
               >
                 <span
@@ -129,25 +130,25 @@ export function LevelPickerModal({ pickerTrack, prog, onClose, onTrackLvl, onTra
                     color: won ? "#fff" : "#94A3B8",
                   }}
                 >
-                  {dojoLocked ? <Icone nome="travada" tamanho={20} /> : p.dom && lvl === 5 && !templeId ? <Icone nome="coroa" tamanho={20} /> : lvl}
+                  {locked ? <Icone nome="travada" tamanho={20} /> : p.dom && lvl === 5 && !templeId ? <Icone nome="coroa" tamanho={20} /> : lvl}
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-xs font-black" style={{ fontFamily: FONT, color: dojoLocked ? "#94A3B8" : C.ink }}>
+                  <span className="block text-xs font-black" style={{ fontFamily: FONT, color: locked ? "#64748B" : C.ink }}>
                     Nível {lvl}
                     {pickerTrack.lvlSkills?.[lvl - 1] && (
                       <span className="font-bold text-slate-600"> · {pickerTrack.lvlSkills[lvl - 1]}</span>
                     )}
                     {atual && <span className="ml-1.5 text-[10px] font-black uppercase px-1.5 py-0.5 rounded-md text-white" style={{ background: pickerTrack.color }}>atual</span>}
-                    {dojoLocked && <span className="ml-1.5 text-[10px] font-black uppercase text-amber-700">futuro</span>}
+                    {locked && <span className="ml-1.5 text-[10px] font-black uppercase text-amber-700">futuro</span>}
                   </span>
                   {pickerSamples[lvl - 1] && (
                     <span className="block text-[10px] text-slate-500 font-bold truncate mt-0.5">Ex: {pickerSamples[lvl - 1]}</span>
                   )}
-                  {dojoLocked && (
+                  {locked && templeId && (
                     <span className="block text-[10px] text-slate-400 font-bold mt-0.5">Abre quando os fundamentos desta faixa estiverem firmes.</span>
                   )}
                 </span>
-                <span className="text-slate-300 font-black">{dojoLocked ? "" : "›"}</span>
+                <span className="text-slate-300 font-black">{locked ? "" : "›"}</span>
               </button>
             );
           })}

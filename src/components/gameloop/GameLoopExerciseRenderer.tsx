@@ -178,6 +178,7 @@ export function GameLoopExerciseRenderer({
             falar={sound ? (t) => speak(t) : undefined}
             onAnswer={(valor, acao) => handlePick(valor, undefined, { source: "touchcount", touchcount: acao } as never)}
             disabled={status !== null}
+            respostasTentadas={hiddenOpts}
             mostrar={typeof tutShow === "object" ? tutShow : null}
           />
         )}
@@ -312,11 +313,11 @@ export function GameLoopExerciseRenderer({
             vezes: a conta, o material e a dica repetidos, um embaixo do outro.
             Nenhum teste viu, porque todos renderizam o palco direto e nunca
             passaram por aqui. Ver Padrão Ouro §6.32. */}
-        {q.kind !== "rapid-fire" && q.kind !== "singapore-bars" && (
+        {q.kind !== "rapid-fire" && q.kind !== "singapore-bars" && !PALCOS_JA_DESENHADOS.has(q.kind) && (
           <>
         {/* Dynamic Canvas Area (escondida no `order`: as próprias peças são a cena) */}
         <div className="mk-pop" style={{ background: C.card, borderRadius: 24, boxShadow: `0 6px 0 ${C.line}`, padding: "20px 14px", ...(q.kind === "order" || q.kind === "groups" || q.kind === "audiochoice" ? { display: "none" } : {}) }}>
-          {q.uiProps && !PALCOS_JA_DESENHADOS.has(q.kind as string) ? (
+          {q.uiProps ? (
             <FichaRenderer
               key={idx}
               question={q}

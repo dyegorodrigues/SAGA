@@ -251,8 +251,6 @@ export default function App() {
     return buildMatriculaTrack(SUBJECTS.find(s => s.id === "mat")?.tracks[kid.grade] || []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen.name, screen.kid, screen.track]);
-  // acertos da matrícula na ordem da escada (reiniciado no 1º commit da missão)
-  const matResultsRef = useRef<boolean[]>([]);
 
   // Fechar a aba, trocar de app ou bloquear a tela descarrega o que estiver
   // esperando. `pagehide` e `visibilitychange` porque no iOS o `beforeunload`
@@ -300,13 +298,20 @@ export default function App() {
       // ainda precisa jogar. Isto só acontecia sob `?e2e=1` — fora do teste,
       // "Começar sem Conta" acendia uma flag e não abria nada.
       if (visitorMode) {
+        let active = true;
         void (async () => {
           const raw = await getStorage(LEGACY_STATE_KEY);
-          const local = raw ? migrate(JSON.parse(raw)) : defaultState();
+          if (!active || auth.currentUser) return;
+          let local: State;
+          try { local = raw ? migrate(JSON.parse(raw)) : defaultState(); }
+          catch (error) {
+            console.error("Não consegui ler o progresso deste navegador:", error);
+            local = defaultState();
+          }
           setState(local);
           setScreen(local.kids.length ? { name: "pick" } : { name: "setup" });
         })();
-        return;
+        return () => { active = false; };
       }
       setScreen({ name: "login" });
       return;
@@ -407,6 +412,7 @@ export default function App() {
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.setItem("mk-visitor-mode", "true");
     }
+    if (visitorMode && state) setScreen({ name: state.kids.length ? "pick" : "setup" });
     setVisitorMode(true);
   };
 
@@ -521,16 +527,18 @@ export default function App() {
 
     // 🎒 Matrícula (E3): guarda o acerto de cada sonda; no FIM da missão, SEMEIA o
     // nível real das trilhas sondadas (sem jamais sobrescrever progresso existente).
-    const kidProgress: Record<string, Progress> = { ...(state.progress[kidId] || {}), [trackId]: p };
+    // Uma saída antes do fim mantém o histórico, mas deixa o Tutor oferecer outra sondagem.
+    const kidProgress: Record<string, Progress> = { ...state.progress[kidId] };
     if (trackId === "matricula" && matriculaBuild) {
-      if (p.tot <= 1) matResultsRef.current = [];
-      matResultsRef.current.push(right);
       if (missionDone) {
-        const seeds = seedFromResults(matriculaBuild.ladder, matResultsRef.current);
+        kidProgress[trackId] = p;
+        const seeds = seedFromResults(matriculaBuild.ladder, matriculaBuild.results);
         for (const [tid, sp] of Object.entries(seeds)) {
           if (!kidProgress[tid]) kidProgress[tid] = sp;
         }
       }
+    } else {
+      kidProgress[trackId] = p;
     }
 
     persist({

@@ -69,7 +69,11 @@ const qSig = (q: Question) =>
   ].join("|");
 
 const qSpeech = (q: Question, withHowto = true) => {
-  const base = q.kind === "story" ? q.story || "" : q.prompt + (q.kind === "math" ? " ... " + q.expr : "");
+  // Na soma concreta, a instrução gravada acompanha os objetos. Sem objetos, a voz diz as parcelas.
+  const usaFalaDaFicha = q.kind === "emojirow-riscar-f15"
+    || (q.kind === "visual-addition-f13" && q.uiProps?.representacao !== "objetos");
+  const base = q.kind === "story" ? q.story || ""
+    : (usaFalaDaFicha && q.audioPrompt) || q.prompt + (q.kind === "math" ? " ... " + q.expr : "");
   // sayTarget = o som-alvo falado mas nunca escrito (não entrega a resposta na tela)
   const alvo = q.sayTarget ? " ... " + q.sayTarget : "";
   // howto = instrução de COMO fazer; falada só na 1ª questão (evita repetição robótica)
@@ -142,6 +146,7 @@ export function GameLoop({
   const [sel, setSel] = useState<any>(null);
   const [stars, setStars] = useState(0);
   const [ok, setOk] = useState(0);
+  const [independentOk, setIndependentOk] = useState(0);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [isTimeout, setIsTimeout] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -208,7 +213,9 @@ export function GameLoop({
 
   useEffect(() => {
     // O Jardim mede RT em silêncio. `rt_alvo` nunca vira cronômetro visível.
-    if (!gardenMode && q.rt_max_s && !status && !done && (q.kind !== 'journey' || journeyDone)) {
+    // F13 e F15 também usam o tempo só como referência de fluência.
+    const medeSemLimitar = gardenMode || q.kind === "visual-addition-f13" || q.kind === "emojirow-riscar-f15";
+    if (!medeSemLimitar && q.rt_max_s && !status && !done && (q.kind !== 'journey' || journeyDone)) {
       setTimeLeft(q.rt_max_s);
       const iv = setInterval(() => {
         setTimeLeft((v) => {
@@ -366,7 +373,7 @@ export function GameLoop({
                 setPromptDone(true);
               }
             });
-            lastSpokenPromptRef.current = q0.prompt;
+            lastSpokenPromptRef.current = qSpeech(q0, false);
             lastSpokenKindRef.current = q0.kind;
           }, 350);
         } else {
@@ -434,14 +441,15 @@ export function GameLoop({
     if (sound && !done && !status && q.kind !== "journey" && q.kind !== "audiochoice" && !autoAula) {
       const isFirstQ = idx === 0;
       const isNewKind = lastSpokenKindRef.current !== q.kind;
-      const isNewPrompt = lastSpokenPromptRef.current !== q.prompt;
+      const spokenPrompt = qSpeech(q, false);
+      const isNewPrompt = lastSpokenPromptRef.current !== spokenPrompt;
 
       // Estratégia Inteligente de Áudio:
       // Fala a pergunta em voz alta se for a 1ª questão da missão (isFirstQ)
       // OU se mudou o tipo/formato de ficha (isNewKind)
       // OU se a pergunta em si mudou (isNewPrompt)
       if (isFirstQ || isNewKind || isNewPrompt) {
-        lastSpokenPromptRef.current = q.prompt;
+        lastSpokenPromptRef.current = spokenPrompt;
         lastSpokenKindRef.current = q.kind;
 
         let timer: any = null;
@@ -527,7 +535,7 @@ export function GameLoop({
         setQErrors(1);
         setHiddenOpts((prev) => [...prev, val]);
         if (sound) sfx.wrong();
-        speak("Ops, não é esse. Olha de novo!");
+        if (sound) speak("Ops, não é esse. Olha de novo!");
         setToast("Olha de novo!");
         setTimeout(() => setToast(null), 2500);
         return; // não avança, não marca answeredRef
@@ -535,9 +543,10 @@ export function GameLoop({
       if (qErrors === 1) {
         setQErrors(2);
         setHiddenOpts((prev) => [...prev, val]);
+        helpUsedRef.current = true;
         if (sound) sfx.wrong();
         const dica = q.explain || "Tente com cuidado!";
-        speak("Quase! " + dica);
+        if (sound) speak(dica);
         setToast("Dica: " + dica);
         setTimeout(() => setToast(null), 4000);
         return; // não avança, não marca answeredRef
@@ -550,6 +559,8 @@ export function GameLoop({
     const durationMs = Math.min(30000, Math.max(0, Date.now() - t0));
     const targetRtSeconds = q.rt_max_s ?? track.rt_max_s;
     const diagnostics = summarizeQuestionDiagnostics(questionDiagnosticsRef.current, right);
+    const helpUsed = helpUsedRef.current || answerMeta?.helpUsed === true;
+    const independent = right && !helpUsed && !diagnostics.recoveredAfterError;
     let p: Progress;
     let currentToast: string | null = null;
 
@@ -564,6 +575,7 @@ export function GameLoop({
       gardenAttemptsRef.current.push(tentativaJardimDoTerminal({
         terminalRight: right,
         attemptCount: diagnostics.attemptCount,
+        helpUsed,
         durationMs,
         targetRtMs,
         misconceptionTags: diagnostics.misconceptionTags,
@@ -581,7 +593,8 @@ export function GameLoop({
       const progressResult = applyJourneyAnswer(prog, right, idx < WARMUP_QUESTIONS, {
         durationMs,
         targetRtMs: targetRtSeconds !== undefined ? targetRtSeconds * 1000 : undefined,
-        helpUsed: helpUsedRef.current,
+        helpUsed,
+        recoveredAfterError: diagnostics.recoveredAfterError,
         evidencias: right ? evidenciasDaResposta(answerMeta, q) : undefined,
         exigeEvidencia: q.exigeEvidencia,
         gateEvidenceBeforeAdvance: q.gateEvidenceBeforeAdvance,
@@ -763,6 +776,7 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
     setToast(currentToast);
     setMsg(feedbackAutoral ? null : fb);
     setOk(nextOk);
+    if (independent) setIndependentOk(count => count + 1);
     setStars(nextStars);
 
     let transitioned = false;
@@ -923,6 +937,7 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
     setSel(null);
     setStars(0);
     setOk(0);
+    setIndependentOk(0);
     setToast(null);
     setMsg(null);
     setDone(false);
@@ -931,9 +946,9 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
 
   if (done) {
     return (
-      <div className="mk-pop text-center mt-10">
+      <div className="mk-pop mx-auto mt-10 w-full max-w-md px-4 text-center">
         <Burst />
-        <div className="mk-bounce mb-3">
+        <div className="mk-bounce mb-3 flex justify-center">
           <Mascote theme={kid.theme} size={112} />
         </div>
         <div style={{ fontFamily: FONT, fontSize: 30, fontWeight: 700, color: C.ink }}>
@@ -951,6 +966,7 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
         </div>
         <div style={{ color: C.sub, fontWeight: 800, fontSize: 16, marginTop: 6 }}>
           {ok} de {totalQFor(track)} acertos!
+          {ok > independentOk && <div className="mt-1 text-sm">{independentOk} de primeira · {ok - independentOk} com ajuda ou nova tentativa</div>}
         </div>
 
         <div className="mt-8 flex flex-col gap-3.5">
@@ -1023,20 +1039,6 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
      * de verdade, 0 px de um lado e 8 do outro.
      */
     <div className="mk-pop text-left flex flex-col h-full px-3">
-      {toast && (
-        <div
-          className="fixed left-1/2 -translate-x-1/2 z-50 text-white font-bold text-sm px-5 py-2.5 rounded-md shadow-lg border-b-4"
-          style={{
-            top: 18,
-            animation: "mkToast 2s ease both",
-            background: C.grape,
-            borderColor: C.grapeDark,
-          }}
-        >
-          {toast}
-        </div>
-      )}
-
       {/* Game navigation header */}
       <div className="mb-4 flex-shrink-0 flex items-center justify-between gap-3">
         <button
@@ -1128,6 +1130,8 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
 
       <div className="flex-1 flex flex-col min-h-0 justify-center">
         <GameLoopExerciseRenderer
+          // O estado dos palcos pertence à questão, inclusive quando o kind ou o total se repete.
+          key={`${replays}:${idx}`}
           q={q} status={status} idx={idx} handlePick={handlePick}
           timeLeft={timeLeft} promptDone={promptDone} guidedIdx={guidedIdx}
           mockTutorialN={mockTutorialN} tutShow={tutShow} journeyDone={journeyDone}
@@ -1135,6 +1139,11 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
           onFirstAuditionComplete={() => setAudioChoicePromptVisible(true)}
         />
       </div>
+      {toast && (
+        <p role="status" className="mt-2 flex-shrink-0 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-center text-sm font-bold text-indigo-950">
+          {toast}
+        </p>
+      )}
       {/* Botão AVANÇAR — surge ao responder; deixa a criança seguir no ritmo dela */}
       {status && (
         <button

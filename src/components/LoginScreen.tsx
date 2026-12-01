@@ -165,16 +165,18 @@ export function LoginScreen({ onLoginSuccess, onContinueAsVisitor }: LoginScreen
       </div>
 
       <div className="mt-6 pt-5 border-t border-slate-100 flex flex-col items-center gap-2 relative z-10">
-        <span className="text-xs text-slate-400 font-bold">
-          Prefere começar sem e-mail?
-        </span>
         <button
-          onClick={handleAnonymousLogin}
+          onClick={() => { sfx.level(); onContinueAsVisitor(); }}
           disabled={loading}
           className="w-full relative overflow-hidden select-none transition-all active:translate-y-1 active:scale-[0.98] py-2.5 px-4 text-slate-700 font-black cursor-pointer text-sm rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 flex items-center justify-center gap-2"
           style={{ fontFamily: FONT }}
         >
           <span>Começar sem Conta</span>
+        </button>
+        <p className="text-xs font-bold text-slate-600">O progresso fica neste navegador.</p>
+        <button type="button" onClick={handleAnonymousLogin} disabled={loading}
+          className="min-h-11 text-xs font-bold text-indigo-700 underline underline-offset-4 disabled:opacity-50">
+          Entrar como visitante na nuvem
         </button>
       </div>
     </div>

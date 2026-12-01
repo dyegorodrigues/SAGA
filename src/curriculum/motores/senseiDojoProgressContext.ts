@@ -88,7 +88,8 @@ export function consumeSenseiDojoTerminal(
   terminalRight: boolean,
   attempt?: MasteryAttempt,
 ): { handled: false } | { handled: true; progress: Progress } {
-  consumeMatriculaTerminal(terminalRight);
+  const independent = terminalRight && !attempt?.helpUsed && !attempt?.recoveredAfterError;
+  consumeMatriculaTerminal(independent);
   if (!pendingQuestion) return { handled: false };
   if (!attempt) throw new Error("Dojo Sensei recebeu resposta terminal sem MasteryAttempt/RT.");
 
@@ -99,7 +100,7 @@ export function consumeSenseiDojoTerminal(
     step: meta.step,
     itemId: meta.itemId,
     itemKind: meta.itemKind,
-    right: terminalRight && attemptCount === 1,
+    right: independent && attemptCount === 1,
     durationMs: attempt.durationMs,
     targetRtMs,
     practiceDay: attempt.practiceDay,

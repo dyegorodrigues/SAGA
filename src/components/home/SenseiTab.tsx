@@ -129,6 +129,7 @@ export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, 
   const gardenPrincipal = senseiEntry.kind === "garden" ? senseiEntry.prescription : null;
   const interventionPrincipal = !!rescuePrincipal || !!gardenPrincipal;
 
+  const temProgresso = Object.keys(prog).some(id => id !== "matricula");
   return (
     <div className="animate-[mkPop_0.25s_ease-out_1] pb-6">
       <div className="mb-6 mt-2 pl-1">
@@ -141,8 +142,9 @@ export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, 
       </div>
 
       {/* PRIMEIRA VEZ — a sondagem que descobre por onde começar */}
-      {Object.keys(prog).length === 0 && (
-        <div className="mb-5 relative overflow-hidden card-block border-2" style={{ borderColor: "#0EA5E9", boxShadow: "0 6px 0 #0369A1", borderRadius: 24 }}>
+      {!temProgresso && (
+        <>
+        <div className="mb-4 relative overflow-hidden card-block border-2" style={{ borderColor: "#0EA5E9", boxShadow: "0 6px 0 #0369A1", borderRadius: 24 }}>
           <button
             onClick={() => {
               sfx.level();
@@ -169,10 +171,15 @@ export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, 
             </div>
           </button>
         </div>
+        <button type="button" onClick={() => { sfx.level(); onAula(); }}
+          className="mb-5 min-h-12 w-full rounded-2xl border-2 border-indigo-200 bg-white px-4 text-sm font-black text-indigo-900">
+          Aprender com o Tutor
+        </button>
+        </>
       )}
 
       {/* A AVENTURA DE HOJE — uma porta, decisão pedagógica do Tutor */}
-      {Object.keys(prog).length > 0 && (
+      {temProgresso && (
         <div className="mb-6 relative overflow-hidden border-2" style={{ borderColor: interventionPrincipal ? "#FDBA74" : "#C7D2FE", boxShadow: interventionPrincipal ? "0 6px 0 #FB923C" : "0 6px 0 #A5B4FC", borderRadius: 24 }}>
           <div
             className="w-full text-left p-5 select-none relative"

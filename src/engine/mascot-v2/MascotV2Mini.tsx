@@ -5,8 +5,9 @@ import { SpriteAnimator, Atlas } from "./SpriteAnimator";
 export function MascotV2Mini({ size = 96, animation = "idle", activeTheme = "trex" }: { size?: number | string; animation?: "idle" | "walk" | "happy"; activeTheme?: string; }) {
   const [atlas, setAtlas] = useState<Atlas | null>(null);
   const themeDir = activeTheme === 'trex2' ? 'Trex2' : 'trex';
-  const atlasUrl = `/mascotes/${themeDir}/atlas.json`;
-  const imageUrl = activeTheme === 'trex2' ? `/mascotes/${themeDir}/MAGOSHA_spritesheet_4096.png` : `/mascotes/${themeDir}/preview_pro.png`;
+  const assets = `${import.meta.env.BASE_URL}mascotes/${themeDir}/`;
+  const atlasUrl = `${assets}atlas.json`;
+  const imageUrl = `${assets}${activeTheme === 'trex2' ? 'MAGOSHA_spritesheet_4096.png' : 'preview_pro.png'}`;
 
   useEffect(() => {
     fetch(atlasUrl)

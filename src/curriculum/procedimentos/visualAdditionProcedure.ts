@@ -44,6 +44,7 @@ export function metaVisualAddition(
   const evidencias = evidenciasVisualAddition(acao);
   return {
     visualAddition: acao,
+    ...(acao.usouAjuda ? { helpUsed: true } : {}),
     ...(misconception ? { misconception } : {}),
     ...(evidencias.length ? { evidencias } : {}),
   };

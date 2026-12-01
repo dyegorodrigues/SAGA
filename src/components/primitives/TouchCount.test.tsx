@@ -270,7 +270,7 @@ describe("o modo rítmico — ficha F27: quem dispara é o CANHÃO", () => {
     const falar = vi.fn();
     const { container } = render(<TouchCount spec={ritmico(2)} falar={falar} />);
     fireEvent.click(canhao(container));
-    expect(falar).toHaveBeenCalledWith("1");
+    expect(falar).toHaveBeenCalledWith("um");
   });
 
   it("não tem teclado: o fecho é a sequência, não uma escolha", () => {

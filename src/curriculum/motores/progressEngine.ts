@@ -15,6 +15,7 @@ export interface MasteryAttempt {
   durationMs: number;
   targetRtMs?: number;
   helpUsed: boolean;
+  recoveredAfterError?: boolean;
   isReview: boolean;
   practiceDay: string;
   previousPracticeDay?: string;
@@ -346,7 +347,7 @@ function updateMasteryEvidence(
 
   evidence.comprehensionWindow = [...(evidence.comprehensionWindow || []), masteryRight].slice(-rule.de);
   evidence.comprehensionStreak = masteryRight ? Math.min(rule.de, evidence.comprehensionStreak + 1) : 0;
-  evidence.independenceStreak = masteryRight && !attempt.helpUsed
+  evidence.independenceStreak = masteryRight && !attempt.helpUsed && !attempt.recoveredAfterError
     ? Math.min(3, evidence.independenceStreak + 1)
     : 0;
   evidence.fluencyStreak = masteryRight

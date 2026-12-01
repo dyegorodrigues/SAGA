@@ -30,6 +30,7 @@ export interface JardimMissionSummary {
 export interface TerminalAttemptInput {
   terminalRight: boolean;
   attemptCount: number;
+  helpUsed?: boolean;
   durationMs: number;
   targetRtMs: number;
   misconceptionTags?: string[];
@@ -42,7 +43,7 @@ export interface TerminalAttemptInput {
  */
 export function tentativaJardimDoTerminal(input: TerminalAttemptInput): JardimAttempt {
   return {
-    right: input.terminalRight && input.attemptCount === 1,
+    right: input.terminalRight && input.attemptCount === 1 && !input.helpUsed,
     durationMs: input.durationMs,
     targetRtMs: input.targetRtMs,
     ...(input.misconceptionTags?.[0] ? { misconception: input.misconceptionTags[0] } : {}),

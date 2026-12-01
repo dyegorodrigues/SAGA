@@ -356,7 +356,7 @@ export function ParentDashboard({
             <div className="flex items-center gap-1.5">
               <span className="text-xs">🚶</span>
               <span className="text-[10px] md:text-[11px] font-black text-slate-500">
-                Visitante
+                Neste aparelho
               </span>
             </div>
           )}
@@ -483,7 +483,7 @@ export function ParentDashboard({
                   {k.name}
                 </div>
                 <div style={{ color: C.sub, fontWeight: 700, fontSize: 12 }}>
-                  {k.grade === "pre" ? "👦 Pré-escola • 4 anos" : "🚀 1º ano • 6 anos"}
+                  {k.grade === "pre" ? "👦 Pré-escola • 4–5 anos" : "🚀 1º ano • 6–7 anos"}
                 </div>
               </div>
               <StarChip n={totStars} />

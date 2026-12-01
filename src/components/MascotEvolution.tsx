@@ -485,7 +485,7 @@ function ScenicBackdrop({ theme }: { theme: string }) {
   if (theme === "trex") {
     return (
       <div className="absolute inset-0 overflow-hidden select-none" style={{
-        backgroundImage: "url('/mascotes/trex/dojo_pixel_background.webp')",
+        backgroundImage: `url('${import.meta.env.BASE_URL}mascotes/trex/dojo_pixel_background.webp')`,
         backgroundSize: "cover",
         backgroundPosition: "center bottom",
         imageRendering: "pixelated"

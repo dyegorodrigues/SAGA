@@ -16,8 +16,9 @@ interface MascotEvoProps {
 export function MascotV2ProfileCard({ kid, state, onUpdateKid, coins = 0 }: MascotEvoProps) {
   const [atlas, setAtlas] = useState<Atlas | null>(null);
   const themeDir = kid.theme === "trex2" ? "Trex2" : "trex";
-  const atlasUrl = `/mascotes/${themeDir}/atlas.json`;
-  const imageUrl = kid.theme === "trex2" ? `/mascotes/${themeDir}/MAGOSHA_spritesheet_4096.png` : `/mascotes/${themeDir}/preview_pro.png`;
+  const assets = `${import.meta.env.BASE_URL}mascotes/${themeDir}/`;
+  const atlasUrl = `${assets}atlas.json`;
+  const imageUrl = `${assets}${kid.theme === "trex2" ? "MAGOSHA_spritesheet_4096.png" : "preview_pro.png"}`;
 
   useEffect(() => {
     fetch(atlasUrl)
@@ -160,7 +161,7 @@ export function MascotV2ProfileCard({ kid, state, onUpdateKid, coins = 0 }: Masc
       <div className="w-full mb-4">
         {/* DOJO SCREEN */}
         <div className="w-full relative h-[180px] rounded-3xl overflow-hidden border-4 border-slate-900 shadow-inner flex flex-col justify-end" style={{
-          backgroundImage: "url('/mascotes/trex/dojo_pixel_background.webp')",
+          backgroundImage: `url('${import.meta.env.BASE_URL}mascotes/trex/dojo_pixel_background.webp')`,
           backgroundSize: "cover",
           backgroundPosition: "center bottom",
           imageRendering: "pixelated"
