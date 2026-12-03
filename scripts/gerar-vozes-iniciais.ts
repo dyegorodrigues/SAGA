@@ -17,6 +17,7 @@ import { porExtenso } from "../src/curriculum/procedimentos/audioChoiceProcedure
 import { FALAS } from "../src/curriculum/procedimentos/tenFrameProcedure";
 import { TEMAS_DA_PRODUCAO } from "../src/curriculum/procedimentos/producaoContract";
 import { FALAS as PRODUCAO } from "../src/curriculum/procedimentos/producaoProcedure";
+import { perguntaDoVizinho } from "../src/curriculum/procedimentos/vizinhoProcedure";
 
 const modelo = process.argv[2];
 if (!modelo) throw new Error("Informe o caminho do modelo Piper pt_BR-cadu-medium.onnx.");
@@ -57,6 +58,8 @@ for (let n = 0; n <= 20; n += 1) {
   falas.add(String(n));
   falas.add(numero);
   falas.add(numero[0].toUpperCase() + numero.slice(1));
+  if (n > 1) falas.add(perguntaDoVizinho(n, -1));
+  if (n > 0 && n < 20) falas.add(perguntaDoVizinho(n, 1));
   if (n >= 1 && n <= 10) {
     for (const tema of TEMAS_DA_PRODUCAO) {
       falas.add(PRODUCAO.pedido(n, tema.singular, tema.plural, tema.onde));
@@ -74,6 +77,14 @@ for (let n = 0; n <= 20; n += 1) {
     falas.add(FALAS.escondidos.acerto(n));
     falas.add(FALAS.escondidos.erroSuave(n));
     falas.add(FALAS.faltam.erroSuave(n));
+  }
+}
+// Resultados e alternativas do Sensei, inclusive a multiplicação por dezenas do último nível.
+for (let n = 21; n <= 110; n += 1) falas.add(String(n));
+for (let dezena = 20; dezena <= 90; dezena += 10) {
+  for (let fator = 2; fator <= 5; fator += 1) {
+    const produto = dezena * fator;
+    for (const valor of [produto - 10, produto, produto + 5, produto + 10]) falas.add(String(valor));
   }
 }
 for (let a = 1; a <= 10; a += 1) {
