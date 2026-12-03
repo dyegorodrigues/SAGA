@@ -17,6 +17,7 @@ export interface VisualAdditionSpec {
   tecladoAte: number;
   enunciado: string;
   falado: string;
+  troca?: boolean;
 }
 
 function inteiro(min: number, max: number, sorteio: () => number): number {
@@ -31,14 +32,21 @@ function parcelasAte(limite: number, sorteio: () => number): [number, number] {
   return [a, total - a];
 }
 
+function parcelasParaTrocar(nivel: number, limite: number, sorteio: () => number): [number, number] {
+  const maior = inteiro(nivel >= 3 ? 6 : 2, Math.min(9, limite - 1), sorteio);
+  const menor = inteiro(nivel >= 3 ? 2 : 1, Math.min(maior - 1, limite - maior), sorteio);
+  return sorteio() < 0.5 ? [menor, maior] : [maior, menor];
+}
+
 /** F13: objetos+numerais → numerais nos contêineres → símbolo puro. */
 export function construirVisualAdditionSpec(
   nivel: number,
   sorteio: () => number = Math.random,
+  troca = false,
 ): VisualAdditionSpec {
   const clamped = Math.max(1, Math.min(5, Math.round(nivel)));
-  const limite = clamped <= 2 ? 5 : 10;
-  const [a, b] = parcelasAte(limite, sorteio);
+  const limite = troca ? [5, 10, 12, 16, 18][clamped - 1] : clamped <= 2 ? 5 : 10;
+  const [a, b] = troca ? parcelasParaTrocar(clamped, limite, sorteio) : parcelasAte(limite, sorteio);
   const total = a + b;
   const emojis = ["🐢", "🦕", "🚀", "⚽", "⭐", "🍎"];
   const emoji = emojis[inteiro(0, emojis.length - 1, sorteio)];
@@ -55,14 +63,17 @@ export function construirVisualAdditionSpec(
     total,
     representacao,
     emoji,
-    mostrarBotaoJuntar: clamped === 2,
-    maoFantasma: clamped === 1,
+    mostrarBotaoJuntar: !troca && clamped === 2,
+    maoFantasma: !troca && clamped === 1,
     // 0..10: teclado fechado e previsível; o relógio L5 continua silencioso.
-    tecladoAte: 11,
+    tecladoAte: troca && clamped >= 3 ? limite + 1 : 11,
     // No L5 a equação pertence ao Stage. O shell só introduz a ação para não
     // duplicar a mesma expressão em telas estreitas.
-    enunciado: representacao === "simbolo" ? "Resolva:" : "Junte os dois grupos. Quantos ficam?",
-    falado: representacao === "objetos" ? "Junte os dois grupos. Quantos ficam?" : `Quanto é ${a} mais ${b}?`,
+    enunciado: troca ? "Troque os grupos. Quantos ficam?"
+      : representacao === "simbolo" ? "Resolva:" : "Junte os dois grupos. Quantos ficam?",
+    falado: troca ? "Troque os grupos. Quantos ficam?"
+      : representacao === "objetos" ? "Junte os dois grupos. Quantos ficam?" : `Quanto é ${a} mais ${b}?`,
+    ...(troca ? { troca } : {}),
   };
 }
 
@@ -93,9 +104,9 @@ function opcoes(spec: VisualAdditionSpec) {
 }
 
 /** Builder local da W8. Não cria dispatch genérico para `visual-addition`. */
-export function construirVisualAdditionQuestion(ficha: FichaCompetencia, level: number): Question {
+export function construirVisualAdditionQuestion(ficha: FichaCompetencia, level: number, troca = false): Question {
   if (ficha.id !== "N3.01") throw new Error(`visualAdditionContract recebeu ${ficha.id}.`);
-  const spec = construirVisualAdditionSpec(level);
+  const spec = construirVisualAdditionSpec(level, Math.random, troca);
   const micro = microDoNivel(ficha, spec.nivel);
   const rtAlvoMs = ficha.niveis?.[spec.nivel]?.rt_alvo;
 
@@ -104,8 +115,8 @@ export function construirVisualAdditionQuestion(ficha: FichaCompetencia, level: 
     prompt: spec.enunciado,
     audioPrompt: spec.falado,
     howto: ficha.howto,
-    explain: ficha.explain,
-    tutorial: normalizeFichaTutorial(micro.params.tutorial),
+    explain: troca ? "Comece pelo número maior. Conte os objetos do outro grupo." : ficha.explain,
+    tutorial: troca ? undefined : normalizeFichaTutorial(micro.params.tutorial),
     masteryRule: {
       acertos: micro.dominio.acertos,
       de: micro.dominio.de,

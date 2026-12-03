@@ -1,28 +1,78 @@
 import type { Progress, Track } from "../../types";
-import { PRATICAS_INICIAIS, praticaInicial } from "../../curriculum/motores/praticaInicial";
+import { nivelDaPratica, PRATICAS_INICIAIS } from "../../curriculum/motores/praticaCatalogo";
+import { praticaInicial } from "../../curriculum/motores/praticaInicial";
 
-export function PraticasIniciais({ prog, onStart }: {
-  prog: Record<string, Progress>;
-  onStart: (track: Track, level: number) => void;
+type Start = (track: Track, level: number) => void;
+
+export function NivelDaPratica({ nome, atual, melhor, onStart }: {
+  nome: string;
+  atual: number;
+  melhor: number;
+  onStart: (level: number) => void;
 }) {
+  if (melhor < 2) return null;
   return (
-    <section aria-label="Praticar matemática" className="my-4">
-      <h3 className="mb-2 text-lg font-black text-slate-800">Escolha o que praticar</h3>
-      <div className="grid grid-cols-3 gap-2">
-        {PRATICAS_INICIAIS.map(({ id, nome, simbolo }) => (
+    <details className="text-center">
+      <summary className="cursor-pointer py-2 text-xs font-bold text-indigo-900" aria-label={`Escolher nível de ${nome}`}>
+        Níveis
+      </summary>
+      <div className="flex flex-wrap justify-center gap-1 pb-2">
+        {Array.from({ length: melhor }, (_, i) => i + 1).map(level => (
           <button
-            key={id}
+            key={level}
             type="button"
-            className="min-h-20 rounded-2xl border-2 border-indigo-200 bg-indigo-50 px-1 py-2 text-sm font-black text-indigo-950 focus-visible:ring-4 focus-visible:ring-indigo-300 active:bg-indigo-100"
-            onClick={() => {
-              const track = praticaInicial(id);
-              if (track) onStart(track, prog[id]?.lvl || 1);
-            }}
+            aria-current={level === atual ? "step" : undefined}
+            aria-label={`${nome}, nível ${level}`}
+            onClick={() => onStart(level)}
+            className="min-h-11 min-w-11 rounded-lg border border-indigo-200 bg-white px-2 font-bold text-indigo-900"
           >
-            <span aria-hidden="true" className="block text-2xl leading-none">{simbolo}</span>
-            <span>{nome}</span>
+            {level}
           </button>
         ))}
+      </div>
+    </details>
+  );
+}
+
+export function PraticasIniciais({ prog, onStart, compacto = false }: {
+  prog: Record<string, Progress>;
+  onStart: Start;
+  compacto?: boolean;
+}) {
+  return (
+    <section aria-label="Praticar matemática" className={compacto ? "mb-3" : "my-4"}>
+      {!compacto && <h3 className="mb-2 text-lg font-black text-slate-800">Escolha o que praticar</h3>}
+      <div className="grid grid-cols-4 items-start gap-1.5">
+        {PRATICAS_INICIAIS.map(({ id, nome, simbolo }) => {
+          const atual = nivelDaPratica(prog[id]?.lvl);
+          const melhor = Math.max(atual, nivelDaPratica(prog[id]?.maxLvl));
+          const acertos = Math.min(3, Math.max(0, prog[id]?.streak ?? 0));
+          const iniciar = (level: number) => {
+            const track = praticaInicial(id);
+            if (track) onStart(track, level);
+          };
+          return (
+            <div key={id} className="rounded-2xl border-2 border-indigo-200 bg-indigo-50">
+              <button
+                type="button"
+                aria-label={nome}
+                aria-description={`Nível ${atual} de 5. ${atual === 5 ? "Nível final." : `${acertos} de 3 acertos seguidos para o próximo nível.`}`}
+                onClick={() => iniciar(atual)}
+                className="min-h-24 w-full rounded-xl px-0.5 py-1.5 text-xs font-black text-indigo-950 focus-visible:ring-4 focus-visible:ring-indigo-300 active:bg-indigo-100 sm:text-sm"
+              >
+                <span aria-hidden="true" className="block text-2xl leading-none">{simbolo}</span>
+                <span className="block">{nome}</span>
+                <span className="text-[11px] font-bold text-indigo-700">Nível {atual}</span>
+                <span className="mx-auto mt-1 flex w-9 gap-0.5" aria-hidden="true">
+                  {[1, 2, 3].map(n => (
+                    <span key={n} className={`h-1 flex-1 rounded-full ${atual === 5 || n <= acertos ? "bg-indigo-700" : "bg-indigo-200"}`} />
+                  ))}
+                </span>
+              </button>
+              <NivelDaPratica nome={nome} atual={atual} melhor={melhor} onStart={iniciar} />
+            </div>
+          );
+        })}
       </div>
     </section>
   );

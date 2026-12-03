@@ -160,6 +160,7 @@ export function FichaRenderer({ question, onAnswer, disabled, promptDone = true,
           spec={spec}
           disabled={Boolean(disabled)}
           mostrar={mostrar}
+          falar={falar}
           onAnswer={(valor, acao) => handleInteract(valor, metaVisualAddition(acao, spec))}
         />
       );

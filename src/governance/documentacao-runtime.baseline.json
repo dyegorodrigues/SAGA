@@ -103,7 +103,7 @@
   "src/curriculum/motores/jardimEngine.ts": 28,
   "src/curriculum/motores/mixedChallenge.ts": 35,
   "src/curriculum/motores/modoDeTeste.ts": 44,
-  "src/curriculum/motores/progressEngine.ts": 39,
+  "src/curriculum/motores/progressEngine.ts": 40,
   "src/curriculum/motores/radarEngine.ts": 49,
   "src/curriculum/motores/senseiDojoProgressContext.ts": 35,
   "src/curriculum/procedimentos/additiveNarrative.ts": 32,

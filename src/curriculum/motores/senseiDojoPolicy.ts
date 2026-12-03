@@ -1,5 +1,6 @@
 import type { Progress, Question } from "../../types";
 import type { FluencyItemKind } from "./senseiDojoEngine";
+import { baseDaFluencia } from "./praticaCatalogo";
 
 export type SenseiDojoTempleId = "dojo_add" | "dojo_sub" | "dojo_mul" | "dojo_div";
 export type SenseiDojoSessionSource = "manual" | "prescribed";
@@ -72,7 +73,7 @@ export function maxEligibleSenseiDojoStepById(
   let ceiling = 0;
   for (let step = 1; step <= 10; step += 1) {
     const policy = policies[step];
-    if (!policy || !policy.requires.every(id => conceptLevel(progressByNode[id]) >= 3)) break;
+    if (!policy || !policy.requires.every(id => conceptLevel(baseDaFluencia(progressByNode, id)) >= 3)) break;
     ceiling = step;
   }
   return ceiling;

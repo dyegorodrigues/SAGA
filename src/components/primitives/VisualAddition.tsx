@@ -11,6 +11,8 @@ export interface VisualAdditionProps {
   merged?: boolean;
   highlightGroup?: "A" | "B";
   showResultBox?: boolean;
+  reversed?: boolean;
+  counted?: { group: "A" | "B"; items: number };
 }
 
 export function VisualAddition({
@@ -23,17 +25,19 @@ export function VisualAddition({
   merged = false,
   highlightGroup,
   showResultBox = true,
+  reversed = false,
+  counted,
 }: VisualAdditionProps) {
   const renderBox = (count: number, emoji: string, label: number, group: "A" | "B" | "TOTAL") => {
     const highlighted = highlightGroup === group;
     return (
-      <div className="flex min-w-0 flex-col items-center gap-1 md:gap-4" data-visual-addition-group={group}>
+      <div key={group} className="flex min-w-0 flex-col items-center gap-1 md:gap-4" data-visual-addition-group={group}>
         <div
           className={`flex min-h-[72px] w-24 max-w-full flex-wrap content-center items-center justify-center gap-1 rounded-2xl border-2 bg-white p-2 shadow-sm transition-colors md:min-h-[140px] md:w-48 md:gap-2 md:p-5 ${highlighted ? "border-blue-600 ring-4 ring-blue-100" : "border-slate-200"}`}
         >
           {mode === "objects"
             ? Array.from({ length: count }).map((_, i) => (
-                <span key={i} className="text-[21px] leading-none md:text-4xl" aria-hidden>
+                <span key={i} className={`text-[21px] leading-none md:text-4xl ${counted?.group === group && i < counted.items ? "rounded bg-emerald-200 ring-1 ring-emerald-700" : ""}`} aria-hidden>
                   {emoji}
                 </span>
               ))
@@ -63,11 +67,11 @@ export function VisualAddition({
   return (
     <div className="flex w-full select-none flex-col items-center justify-center gap-2 p-1 md:flex-row md:gap-6 md:p-4" data-visual-addition>
       <div className="flex items-center gap-2 md:gap-6">
-        {renderBox(a, emojiA, a, "A")}
+        {reversed ? renderBox(b, emojiB, b, "B") : renderBox(a, emojiA, a, "A")}
         <div className="mb-5 text-3xl font-black text-slate-500 md:mb-12 md:text-6xl" style={{ fontFamily: FONT }} aria-hidden>
           +
         </div>
-        {renderBox(b, emojiB, b, "B")}
+        {reversed ? renderBox(a, emojiA, a, "A") : renderBox(b, emojiB, b, "B")}
       </div>
       {showResultBox && <div className="flex items-center gap-2 md:gap-6 mt-2 md:mt-0">
         <div className="text-4xl md:text-6xl font-black text-slate-500 md:mb-12" style={{ fontFamily: FONT }} aria-hidden>

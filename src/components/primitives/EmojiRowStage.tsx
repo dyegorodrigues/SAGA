@@ -53,6 +53,7 @@ import {
 interface Props {
   spec: EmojiRowSpec;
   onAnswer?: (valor: number | string) => void;
+  onHelp?: () => void;
   disabled?: boolean;
   /**
    * A voz do app. §4 das três fichas manda falar na revelação — e na JD2 a fala
@@ -144,27 +145,12 @@ const FAIXA_DO_NUMERAL = 30;
 /** O ritmo de entrada da sequência do padrão (F52 §4: 200ms cada). */
 const RITMO_DO_PADRAO = 200;
 
-export function EmojiRowStage({ spec, onAnswer, disabled, falar, fase: faseFixa, pausada, mostrar }: Props) {
+export function EmojiRowStage({ spec, onAnswer, onHelp, disabled, falar, fase: faseFixa, pausada, mostrar }: Props) {
   const semMovimento = useReducedMotion();
   const [faseInterna, setFaseInterna] = React.useState<Fase>(
     spec.modo === "padrao" ? "entrando" : "preparando",
   );
   const [escolha, setEscolha] = React.useState<number | string | null>(null);
-  /**
-   * Quantas vezes a criança pediu para ver de novo.
-   *
-   * O relance é curto de propósito — é o que treina reconhecer sem contar. Mas
-   * "curto de propósito" e "sem saída" são coisas diferentes: 1,5 s no nível 1
-   * e 600 ms no nível 5, e se ela piscar, olhou para o lado ou o adulto falou
-   * com ela, acabou. A tela ficava com "Sumiram!" e duas alternativas, e a
-   * única coisa que restava era chutar.
-   *
-   * O pai descreveu assim: "ele tampa, mas não mostra o que tinha antes, é
-   * muito rápido". Estava certo, e o app JÁ tinha essa ideia — o `peekAgain`
-   * do GameLoop —, só que ela nunca alcançou este palco, que é o que serve as
-   * fichas autorais.
-   */
-  const [espiadas, setEspiadas] = React.useState(0);
 
   const emAula = mostrar != null && Object.keys(mostrar).length > 0;
   // A fase presa vale até a criança responder: depois disso quem manda é a
@@ -233,10 +219,24 @@ export function EmojiRowStage({ spec, onAnswer, disabled, falar, fase: faseFixa,
     if (spec.enunciado) falar?.(spec.enunciado);
   }, [fase, emAula, pausada, escolha, spec, falar]);
 
-  /** Mostra o desenho de novo, pelo mesmo tempo do relance daquele nível. */
+  /**
+   * A repetição reabre a cena a pedido da criança.
+   *
+   * O relance é curto de propósito — é o que treina reconhecer sem contar. Mas
+   * "curto de propósito" e "sem saída" são coisas diferentes: 1,5 s no nível 1
+   * e 600 ms no nível 5, e se ela piscar, olhou para o lado ou o adulto falou
+   * com ela, acabou. A tela ficava com "Sumiram!" e duas alternativas, e a
+   * única coisa que restava era chutar.
+   *
+   * O pai descreveu assim: "ele tampa, mas não mostra o que tinha antes, é
+   * muito rápido". Estava certo, e o app JÁ tinha essa ideia — o `peekAgain`
+   * do GameLoop —, só que ela nunca alcançou este palco, que é o que serve as
+   * fichas autorais.
+   * O pedido conta como apoio antes de a cena reaparecer.
+   */
   function verDeNovo() {
     if (disabled || escolha !== null || emAula || faseFixa) return;
-    setEspiadas(n => n + 1);
+    onHelp?.();
     setFaseInterna("flash");
     window.setTimeout(() => {
       setFaseInterna(atual => (atual === "flash" ? "perguntando" : atual));

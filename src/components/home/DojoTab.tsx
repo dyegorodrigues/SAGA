@@ -4,18 +4,23 @@ import { DojoTrackState, Progress, Track } from "../../types";
 import { FONT, sfx } from "../Mascot";
 import { JARDIM } from "../../curriculum/fichas/dojo/jardim";
 import { jardimTrack, resolveJardimState } from "../../curriculum/motores/jardimSession";
+import { baseDaFluencia, nivelDaPratica, PRATICAS_DO_JARDIM, PRATICAS_INICIAIS } from "../../curriculum/motores/praticaCatalogo";
+import { NivelDaPratica } from "./PraticasIniciais";
 import {
   SENSEI_DOJO_TEMPLES,
   resolveSenseiDojoState,
 } from "../../curriculum/motores/senseiDojoSession";
 
 interface Props {
+  kidId?: string;
+  praticas?: React.ReactNode;
   onOpenPicker: (t: Track) => void;
   /**
    * Jardim não abre seletor de nível. O motor escolhe o degrau atual e entrega
    * esse número apenas para a rota já existente do jogo.
    */
   onGardenTrack?: (t: Track, currentStep: number) => void;
+  onPractice?: (id: string, level: number) => void;
   prog: Record<string, Progress>;
   dojoTracks?: Record<string, DojoTrackState>;
   /** O Mestre exige ao menos duas competências conceitualmente dominadas. Diagnósticos legados sem a prop ficam bloqueados. */
@@ -64,11 +69,22 @@ const TEMPLE_STYLE: Record<string, { border: string; bg: string; shadow: string;
   dojo_div: { border: "#A7F3D0", bg: "#ECFDF5", shadow: "#A7F3D0", text: "#047857", icon: "➗" },
 };
 
-export function DojoTab({ prog, dojoTracks = {}, mixedAvailable = false, onMixed, onOpenPicker, onGardenTrack }: Props) {
-  const [mode, setMode] = useState<"garden" | "sensei">("garden");
+export function DojoTab({ kidId, praticas, prog, dojoTracks = {}, mixedAvailable = false, onMixed, onOpenPicker, onGardenTrack, onPractice }: Props) {
+  const modeKey = kidId ? `mk-dojo-mode:${kidId}` : undefined;
+  const [mode, setMode] = useState<"garden" | "sensei">(() => {
+    try { return modeKey && sessionStorage.getItem(modeKey) === "sensei" ? "sensei" : "garden"; }
+    catch { return "garden"; }
+  });
+  const trocarModo = (next: "garden" | "sensei") => {
+    sfx.tick();
+    setMode(next);
+    if (modeKey) {
+      try { sessionStorage.setItem(modeKey, next); } catch { /* sessão sem armazenamento */ }
+    }
+  };
 
   const gardenEntries = useMemo(() => JARDIM.map(trilha => {
-    const state = resolveJardimState(trilha, prog[trilha.mae], dojoTracks[trilha.ficha.id]);
+    const state = resolveJardimState(trilha, baseDaFluencia(prog, trilha.mae), dojoTracks[trilha.ficha.id]);
     return {
       trilha,
       state,
@@ -125,27 +141,29 @@ export function DojoTab({ prog, dojoTracks = {}, mixedAvailable = false, onMixed
 
   return (
     <div className="animate-[mkPop_0.25s_ease-out_1]">
-      <div className="text-center mb-6 mt-2">
+      <div className="text-center mb-2">
         <h2 className="text-2xl font-black text-purple-900" style={{ fontFamily: FONT }}>Dojo Matemático</h2>
-        <p className="text-sm font-bold text-slate-500 mt-1">Treine até sair sem pensar.</p>
       </div>
 
-      <div className="flex bg-slate-100 rounded-xl p-1 mb-6 border-2 border-slate-200">
+      <div className="flex bg-slate-100 rounded-xl p-1 mb-3 border-2 border-slate-200">
         <button
-          onClick={() => { sfx.tick(); setMode("garden"); }}
+          aria-pressed={mode === "garden"}
+          onClick={() => trocarModo("garden")}
           className={`flex-1 py-2 rounded-lg font-black text-sm transition-all ${mode === "garden" ? "bg-white shadow-sm text-green-700" : "text-slate-600 hover:text-slate-800"}`}
           style={{ fontFamily: FONT }}
         >
           Jardim
         </button>
         <button
-          onClick={() => { sfx.tick(); setMode("sensei"); }}
+          aria-pressed={mode === "sensei"}
+          onClick={() => trocarModo("sensei")}
           className={`flex-1 py-2 rounded-lg font-black text-sm transition-all ${mode === "sensei" ? "bg-white shadow-sm text-purple-700" : "text-slate-600 hover:text-slate-800"}`}
           style={{ fontFamily: FONT }}
         >
           Dojo do Sensei
         </button>
       </div>
+      {praticas}
 
       {mode === "garden" && (
         <div className="animate-[mkPop_0.2s_ease-out_1]">
@@ -155,30 +173,37 @@ export function DojoTab({ prog, dojoTracks = {}, mixedAvailable = false, onMixed
               Jardim do Dojo
             </span>
           </div>
-          <p className="text-xs text-slate-500 font-bold mb-4 pl-1 leading-relaxed">
-            Treinos curtos para transformar o que você já entendeu em reflexo. O tempo é medido em silêncio — você só precisa pensar e brincar.
+          <p className="text-xs text-slate-500 font-bold mb-3 pl-1 leading-relaxed">
+            Jogue no seu ritmo. O desafio abre no nível 3.
           </p>
 
           <div className="grid grid-cols-1 gap-3.5">
             {gardenEntries.map(({ trilha, state, track, copy }) => {
+              const practice = PRATICAS_DO_JARDIM.find(item => item.habilidade === trilha.mae);
+              const saved = practice ? prog[practice.id] : undefined;
+              const level = nivelDaPratica(saved?.lvl);
+              const canPractice = !!practice && !!onPractice;
+              const startPractice = (selected: number) => { if (practice) onPractice?.(practice.id, selected); };
               const canStart = state.unlocked && !!onGardenTrack;
+              const label = state.unlocked ? `degrau ${state.currentStep} de 5`
+                : canPractice ? `nível ${level} de 5` : "bloqueado";
               return (
+                <div key={trilha.ficha.id}>
                 <button
-                  key={trilha.ficha.id}
                   type="button"
-                  disabled={!canStart}
-                  aria-label={`${copy.title}${state.unlocked ? `, degrau ${state.currentStep} de 5` : ", bloqueado"}`}
+                  disabled={!canStart && !canPractice}
+                  aria-label={`${copy.title}, ${label}`}
                   onClick={() => {
-                    if (!canStart) return;
                     sfx.tick();
-                    onGardenTrack?.(track, state.currentStep);
+                    if (canStart) onGardenTrack?.(track, state.currentStep);
+                    else startPractice(level);
                   }}
                   className="w-full text-left rounded-2xl border-2 p-4 transition-all disabled:cursor-not-allowed active:translate-y-1"
                   style={{
-                    background: state.unlocked ? "#FFFFFF" : "#F8FAFC",
-                    borderColor: state.unlocked ? track.color : "#E2E8F0",
-                    boxShadow: state.unlocked ? `0 4px 0 ${track.dark}` : "0 3px 0 #E2E8F0",
-                    opacity: state.unlocked ? 1 : 0.72,
+                    background: canStart || canPractice ? "#FFFFFF" : "#F8FAFC",
+                    borderColor: canStart || canPractice ? track.color : "#E2E8F0",
+                    boxShadow: canStart || canPractice ? `0 4px 0 ${track.dark}` : "0 3px 0 #E2E8F0",
+                    opacity: canStart || canPractice ? 1 : 0.72,
                   }}
                 >
                   <div className="flex items-start gap-3">
@@ -188,10 +213,10 @@ export function DojoTab({ prog, dojoTracks = {}, mixedAvailable = false, onMixed
                         width: 50,
                         height: 50,
                         borderRadius: 16,
-                        background: state.unlocked ? track.color : "#E2E8F0",
+                        background: canStart || canPractice ? track.color : "#E2E8F0",
                       }}
                     >
-                      {state.unlocked ? track.icon : <Icone nome="travada" tamanho={26} />}
+                      {canStart || canPractice ? track.icon : <Icone nome="travada" tamanho={26} />}
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -205,7 +230,7 @@ export function DojoTab({ prog, dojoTracks = {}, mixedAvailable = false, onMixed
                           </span>
                         ) : state.unlocked ? (
                           <span className="shrink-0 text-[10px] font-black uppercase tracking-wide px-2 py-1 rounded-full bg-emerald-100 text-emerald-700">
-                            Aberto
+                            Desafio
                           </span>
                         ) : null}
                       </div>
@@ -234,6 +259,8 @@ export function DojoTab({ prog, dojoTracks = {}, mixedAvailable = false, onMixed
                             <span className="text-slate-600">Melhor: {state.highestStep}/5</span>
                           </div>
                         </>
+                      ) : canPractice ? (
+                        <p className="mt-3 text-xs font-black text-indigo-800">Jogar · Nível {level} de 5</p>
                       ) : (
                         <div className="mt-3 text-[11px] font-bold text-slate-700 bg-slate-100 rounded-xl px-3 py-2">
                           Continue em {copy.mother}. Abre quando a base chegar ao nível 3.
@@ -242,11 +269,25 @@ export function DojoTab({ prog, dojoTracks = {}, mixedAvailable = false, onMixed
                     </div>
                   </div>
                 </button>
+                {canPractice && (
+                  <div className="mt-1">
+                    {canStart && (
+                      <button type="button" onClick={() => startPractice(level)}
+                        className="min-h-11 w-full rounded-xl text-sm font-bold text-indigo-800"
+                        aria-label={`Praticar ${copy.title} no nível ${level}`}>
+                        Praticar · Nível {level}
+                      </button>
+                    )}
+                    <NivelDaPratica nome={copy.title} atual={level}
+                      melhor={Math.max(level, nivelDaPratica(saved?.maxLvl))} onStart={startPractice} />
+                  </div>
+                )}
+                </div>
               );
             })}
           </div>
 
-          {gardenStats.unlocked === 0 && (
+          {!onPractice && gardenStats.unlocked === 0 && (
             <div className="mt-4 rounded-2xl bg-emerald-50 border-2 border-emerald-100 p-3 text-xs font-bold text-emerald-800 leading-relaxed">
               O Jardim cresce junto com a Jornada. Continue aprendendo e os primeiros treinos abrem sozinhos.
             </div>
@@ -270,33 +311,43 @@ export function DojoTab({ prog, dojoTracks = {}, mixedAvailable = false, onMixed
               {senseiEntries.map(({ temple, state, maxEligibleStep }) => {
                 const style = TEMPLE_STYLE[temple.id];
                 const open = maxEligibleStep >= 1;
+                const preparationId = temple.id === "dojo_add" ? "pratica-somar"
+                  : temple.id === "dojo_sub" ? "pratica-subtrair" : undefined;
+                const preparation = PRATICAS_INICIAIS.find(item => item.id === preparationId);
+                const startable = !open && !!preparation && !!onPractice;
+                const level = preparation ? nivelDaPratica(prog[preparation.id]?.lvl) : 1;
                 return (
                   <button
                     key={temple.id}
-                    onClick={() => { sfx.tick(); onOpenPicker(temple.track); }}
+                    onClick={() => {
+                      sfx.tick();
+                      if (startable) onPractice?.(preparation.id, level);
+                      else onOpenPicker(temple.track);
+                    }}
                     className="p-4 rounded-2xl border-2 text-left active:translate-y-1 transition-all"
                     style={{
-                      borderColor: open ? style.border : "#E2E8F0",
-                      background: open ? style.bg : "#F8FAFC",
-                      boxShadow: open ? `0 4px 0 ${style.shadow}` : "0 4px 0 #E2E8F0",
-                      opacity: open ? 1 : 0.72,
+                      borderColor: open || startable ? style.border : "#E2E8F0",
+                      background: open || startable ? style.bg : "#F8FAFC",
+                      boxShadow: open || startable ? `0 4px 0 ${style.shadow}` : "0 4px 0 #E2E8F0",
+                      opacity: open || startable ? 1 : 0.72,
                     }}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="text-3xl mb-1 flex items-center justify-center">{open ? style.icon : <Icone nome="travada" tamanho={28} />}</div>
+                      <div className="text-3xl mb-1 flex items-center justify-center">{open || startable ? style.icon : <Icone nome="travada" tamanho={28} />}</div>
                       {open && (
                         <span className="text-[9px] font-black rounded-full bg-white/80 px-2 py-1 text-slate-600">
                           {state.currentStep}/{maxEligibleStep}
                         </span>
                       )}
                     </div>
-                    <div className="font-black" style={{ color: open ? style.text : "#64748B" }}>
+                    <div className="font-black" style={{ color: open || startable ? style.text : "#64748B" }}>
                       {temple.track.name.replace("Academia da ", "Templo da ")}
                     </div>
                     <div className="mt-2 text-[10px] font-bold text-slate-500 leading-snug">
                       {open
                         ? `Treino atual ${state.currentStep} · melhor ${state.highestStep}`
-                        : "Abre quando a base conceitual estiver pronta."}
+                        : startable ? `Jogar com figuras · Nível ${level}`
+                          : "Abre quando a base conceitual estiver pronta."}
                     </div>
                   </button>
                 );

@@ -45,6 +45,7 @@ interface GameProps {
   rescue?: { requiredLevel: number; questionBudget: number };
   /** Jornada é o default; Jardim compartilha a casca, nunca o motor conceitual. */
   progressionMode?: "journey" | "garden" | "practice";
+  practiceReviewLevel?: number;
   gardenState?: JardimTrackState;
   onGardenRound?: (result: JardimRoundResult, summary: JardimMissionSummary) => void;
 }
@@ -138,6 +139,7 @@ export function GameLoop({
   exactLvl = false,
   rescue,
   progressionMode = "journey",
+  practiceReviewLevel,
   gardenState,
   onGardenRound,
 }: GameProps) {
@@ -149,7 +151,7 @@ export function GameLoop({
   const [q, setQ] = useState<Question>(() => drawQuestion(
     track,
     prog0,
-    (gardenMode || exactLvl) ? prog0.lvl : warmupLvl(prog0.lvl),
+    practiceReviewLevel ?? ((gardenMode || exactLvl) ? prog0.lvl : warmupLvl(prog0.lvl)),
     gardenMode || exactLvl,
   ));
   const [status, setStatus] = useState<"right" | "wrong" | null>(null);
@@ -224,7 +226,7 @@ export function GameLoop({
   useEffect(() => {
     // O Jardim mede RT em silêncio. `rt_alvo` nunca vira cronômetro visível.
     // F13 e F15 também usam o tempo só como referência de fluência.
-    const medeSemLimitar = gardenMode || q.kind === "visual-addition-f13" || q.kind === "emojirow-riscar-f15";
+    const medeSemLimitar = gardenMode || practiceMode || q.kind === "visual-addition-f13" || q.kind === "emojirow-riscar-f15";
     if (!medeSemLimitar && q.rt_max_s && !status && !done && (q.kind !== 'journey' || journeyDone)) {
       setTimeLeft(q.rt_max_s);
       const iv = setInterval(() => {
@@ -238,7 +240,7 @@ export function GameLoop({
     } else {
       setTimeLeft(null);
     }
-  }, [q, status, done, journeyDone, gardenMode]);
+  }, [q, status, done, journeyDone, gardenMode, practiceMode]);
 
   qRef.current = q;
   // timers das aulinhas: registrados aqui e LIMPOS ao trocar de questão (aula nunca
@@ -609,7 +611,8 @@ export function GameLoop({
         isReview: q.review === true,
         practiceDay: new Date().toISOString().slice(0, 10),
         previousPracticeDay: prog.lastDay,
-      }, practiceMode ? { kind: "practice" } : rescue ? { kind: "rescue", requiredLevel: rescue.requiredLevel } : undefined);
+      }, practiceMode ? { kind: practiceReviewLevel ? "practice-review" : "practice" }
+        : rescue ? { kind: "rescue", requiredLevel: rescue.requiredLevel } : undefined);
       p = progressResult.progress;
       diagnostics.misconceptionTags.forEach(tag => trackMisconception(p, tag));
       currentToast = progressResult.transition?.type === "level-up"
@@ -795,13 +798,14 @@ export function GameLoop({
           : exactLvl
             ? p.lvl
             : nextIdx < WARMUP_QUESTIONS ? warmupLvl(p.lvl) : p.lvl;
-        let next = drawQuestion(track, p, nextLevel, gardenMode || exactLvl);
+        const servedLevel = practiceReviewLevel ?? nextLevel;
+        let next = drawQuestion(track, p, servedLevel, gardenMode || exactLvl);
         if (practiceMode) {
           const anterior = praticaSignature(q);
           // Alguns degraus têm poucas combinações. Sorteie de novo sem
           // travar a sessão caso todas as cenas sejam equivalentes.
           for (let i = 0; i < 6 && praticaSignature(next) === anterior; i += 1) {
-            next = drawQuestion(track, p, nextLevel, true);
+            next = drawQuestion(track, p, servedLevel, true);
           }
         }
         setQ(next);
@@ -930,7 +934,7 @@ export function GameLoop({
     const restartLevel = gardenMode
       ? (gardenState?.currentStep ?? prog.lvl)
       : exactLvl ? prog.lvl : warmupLvl(prog.lvl);
-    setQ(drawQuestion(track, prog, restartLevel, gardenMode || exactLvl));
+    setQ(drawQuestion(track, prog, practiceReviewLevel ?? restartLevel, gardenMode || exactLvl));
     setStatus(null);
     setSel(null);
     setStars(0);
@@ -965,6 +969,9 @@ export function GameLoop({
         <div style={{ color: C.sub, fontWeight: 800, fontSize: 16, marginTop: 6 }}>
           {ok} de {totalQFor(track)} acertos!
           {ok > independentOk && <div className="mt-1 text-sm">{independentOk} de primeira · {ok - independentOk} com ajuda ou nova tentativa</div>}
+          {practiceMode && <div className="mt-2 text-sm">
+            {practiceReviewLevel ? `Revisão do nível ${practiceReviewLevel}` : `${track.name} · Nível ${prog.lvl} de 5`}
+          </div>}
         </div>
 
         <div className="mt-8 flex flex-col gap-3.5">
@@ -1138,6 +1145,7 @@ export function GameLoop({
           mockTutorialN={mockTutorialN} tutShow={tutShow} journeyDone={journeyDone}
           flashHidden={flashHidden} sel={sel} totalQFor={totalQFor} track={track} aulaSuggest={aulaSuggest} guidedNarr={guidedNarr} playAulinha={playAulinha} setShowClockTutorial={setShowClockTutorial} sound={sound} peekAgain={peekAgain} setJourneyDone={setJourneyDone} orderTaps={orderTaps} handleOrderTap={handleOrderTap} orderShake={orderShake} hiddenOpts={hiddenOpts} armedOpt={armedOpt} setArmedOpt={setArmedOpt}
           onFirstAuditionComplete={() => setAudioChoicePromptVisible(true)}
+          onStageHelp={() => { helpUsedRef.current = true; }}
           demonstrando={demonstrando}
         />
       </div>

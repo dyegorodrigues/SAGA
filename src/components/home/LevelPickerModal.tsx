@@ -24,8 +24,9 @@ export function LevelPickerModal({ pickerTrack, prog, onClose, onTrackLvl, onTra
   // A escada vem do CURRÍCULO, não do array de rótulos. Derivá-la dos rótulos
   // fazia a tela oferecer 4 de 5 degraus em todas as competências, escondendo
   // justamente o quinto — onde a coroa é decidida.
-  const levels = Array.from({ length: NIVEIS_POR_COMPETENCIA }, (_, i) => i + 1);
   const templeId = dojoTempleId(pickerTrack.id);
+  const levelCount = templeId ? Object.keys(SENSEI_DOJO_LEVEL_POLICIES[templeId]).length : NIVEIS_POR_COMPETENCIA;
+  const levels = Array.from({ length: levelCount }, (_, i) => i + 1);
   const dojoCeiling = templeId ? maxEligibleSenseiDojoStepById(templeId, prog) : undefined;
   const p = prog[pickerTrack.id] || FRESH();
   const ceiling = dojoCeiling ?? Math.max(p.lvl || 1, p.maxLvl || 1);

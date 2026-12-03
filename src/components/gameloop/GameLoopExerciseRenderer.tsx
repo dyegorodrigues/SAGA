@@ -115,6 +115,7 @@ interface Props {
   setArmedOpt: (v: any) => void;
   /** F05: a primeira audição terminou; a casca pode revelar q.prompt. */
   onFirstAuditionComplete?: () => void;
+  onStageHelp?: () => void;
   /**
    * Prende a fase de um palco que tem roteiro no tempo. **Só a sonda passa.**
    *
@@ -136,7 +137,7 @@ export function GameLoopExerciseRenderer({
   aulaSuggest, guidedNarr, playAulinha,
   setShowClockTutorial, sound, peekAgain, setJourneyDone, orderTaps,
   handleOrderTap, orderShake, hiddenOpts, armedOpt, setArmedOpt,
-  onFirstAuditionComplete, faseDaCena, demonstrando = false
+  onFirstAuditionComplete, onStageHelp, faseDaCena, demonstrando = false
 
 }: Props) {
   /**
@@ -204,6 +205,7 @@ export function GameLoopExerciseRenderer({
             // fala É a aula ("uma mão cheia e dois — sete!").
             falar={sound ? (t) => speak(t) : undefined}
             onAnswer={(valor) => handlePick(valor)}
+            onHelp={onStageHelp}
             disabled={status !== null || demonstrando}
             pausada={demonstrando}
             fase={faseDaCena as FaseDaFileira | undefined}
@@ -248,6 +250,7 @@ export function GameLoopExerciseRenderer({
             // adivinhação.
             falar={sound ? (t) => speak(t) : undefined}
             onAnswer={(valor, acao) => handlePick(valor, undefined, { source: "moldura", moldura: acao } as never)}
+            onHelp={onStageHelp}
             disabled={status !== null || demonstrando}
             pausada={demonstrando}
             fase={faseDaCena as FaseDaMoldura | undefined}

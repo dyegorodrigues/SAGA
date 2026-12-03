@@ -57,6 +57,32 @@ describe("VisualAdditionStage — F13", () => {
     expect(screen.getByRole("button", { name: `Responder ${spec.total}` })).toHaveClass("min-h-16");
   });
 
+  it("troca de 3 + 8 para 8 + 3 com os mesmos objetos e conta a partir de oito", () => {
+    const sorteios = [0.6, 0.4, 0];
+    const spec = construirVisualAdditionSpec(3, () => sorteios.shift() ?? 0, true);
+    expect([spec.a, spec.b, spec.total]).toEqual([3, 8, 11]);
+    const onAnswer = vi.fn();
+    const falar = vi.fn();
+    const { container } = render(<VisualAdditionStage spec={spec} falar={falar} onAnswer={onAnswer} />);
+    const groups = () => [...container.querySelectorAll("[data-visual-addition-group]")].map(group =>
+      [...group.querySelectorAll("span[aria-hidden]")].map(item => item.textContent));
+    const original = groups();
+    expect(original.map(group => group.length)).toEqual([3, 8]);
+    expect(screen.queryByRole("button", { name: "Responder 11" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Trocar os grupos" }));
+    expect(groups()).toEqual([original[1], original[0]]);
+    fireEvent.click(screen.getByRole("button", { name: "Contar do maior" }));
+    expect(screen.getByLabelText("Número contado")).toHaveTextContent("8");
+    for (const numero of [9, 10, 11]) {
+      fireEvent.click(screen.getByRole("button", { name: "Contar mais um" }));
+      expect(screen.getByLabelText("Número contado")).toHaveTextContent(String(numero));
+      expect(falar).toHaveBeenLastCalledWith(String(numero));
+    }
+    expect(screen.getByRole("button", { name: "Contar mais um" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Responder 11" }));
+    expect(onAnswer).toHaveBeenCalledWith(11, expect.objectContaining({ correta: true, usouAjuda: true }));
+  });
+
   it("não apresenta violações de acessibilidade nos cinco níveis", async () => {
     for (let nivel = 1; nivel <= 5; nivel += 1) {
       const { container, unmount } = render(

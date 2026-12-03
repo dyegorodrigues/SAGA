@@ -11,6 +11,7 @@ import { DojoTab } from "./home/DojoTab";
 import { OficinaTab } from "./home/OficinaTab";
 import { PerfilTab } from "./home/PerfilTab";
 import { PraticasIniciais } from "./home/PraticasIniciais";
+import { praticaInicial } from "../curriculum/motores/praticaInicial";
 import { LevelPickerModal } from "./home/LevelPickerModal";
 import { WardrobeModal } from "./home/WardrobeModal";
 
@@ -189,17 +190,20 @@ export function KidHomeScreen({
           <JourneyTab kid={kid} prog={prog} tracks={tracks} unlockStatus={unlockStatus} onTrack={setPickerTrack} />
         )}
         {activeShellTab === "dojo" && (
-          <>
-          <PraticasIniciais prog={prog} onStart={onTrackLvl} />
           <DojoTab
+            kidId={kid.id}
+            praticas={<PraticasIniciais prog={prog} onStart={onTrackLvl} compacto />}
             prog={prog}
             dojoTracks={kidDojoTracks}
             mixedAvailable={mixedAvailable}
             onGardenTrack={(track, currentStep) => onTrackLvl(track, currentStep)}
+            onPractice={(id, level) => {
+              const track = praticaInicial(id);
+              if (track) onTrackLvl(track, level);
+            }}
             onMixed={onMixed}
             onOpenPicker={setPickerTrack}
           />
-          </>
         )}
         {activeShellTab === "oficina" && (
           <OficinaTab aulaPlan={aulaPlan} onTrack={onRescue} />

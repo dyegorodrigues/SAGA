@@ -41,6 +41,7 @@ import type { SenseiDojoSessionSource } from "./curriculum/motores/senseiDojoPol
 const dojoTracks = [dojo_add, dojo_sub, dojo_mul, dojo_div];
 import { buildDojoTrack } from "./utils/dojoMode";
 import { praticaInicial } from "./curriculum/motores/praticaInicial";
+import { baseDaFluencia, nivelDaPratica } from "./curriculum/motores/praticaCatalogo";
 import { buildAulaTrack } from "./curriculum/motores/composer";
 import { buildMatriculaTrack, seedFromResults } from "./utils/matricula";
 import { saveStateToCloud, loadStateFromCloud, getCurrentUserEmail, logoutUser, auth } from "./lib/firebase";
@@ -172,6 +173,7 @@ export default function App() {
     kid?: string;
     track?: string;
     lvl?: number;
+    practiceReview?: boolean;
     dojoSource?: SenseiDojoSessionSource;
     rescue?: { requiredLevel: number; questionBudget: number };
   }>({ name: "loading" });
@@ -744,7 +746,10 @@ export default function App() {
             albumCount={albumOf(screen.kid!).length}
             onBack={() => setScreen({ name: "pick" })}
             onAlbum={() => setScreen({ name: "album", kid: screen.kid })}
-            onTrackLvl={(t, lvl, dojoSource) => setScreen({ name: "game", kid: screen.kid, track: t.id, lvl, dojoSource })}
+            onTrackLvl={(t, lvl, dojoSource) => setScreen({
+              name: "game", kid: screen.kid, track: t.id, lvl, dojoSource,
+              practiceReview: t.id.startsWith("pratica-") && lvl !== nivelDaPratica(getProg(screen.kid!, t.id).lvl),
+            })}
             onMixed={() => {
               setScreen({ name: "game", kid: screen.kid, track: "mista" });
             }}
@@ -781,7 +786,7 @@ export default function App() {
           const jardimState = jardimConfig
             ? resolveJardimState(
                 jardimConfig,
-                (state.progress[kidObj.id] || {})[jardimConfig.mae],
+                baseDaFluencia(state.progress[kidObj.id] || {}, jardimConfig.mae),
                 ((state.dojoTracks || {})[kidObj.id] || {})[jardimConfig.ficha.id],
               )
             : null;
@@ -824,12 +829,13 @@ export default function App() {
                 ? jardimProgressProjection(jardimState)
                 : screen.rescue
                   ? { ...getProg(screen.kid!, screen.track!), streak: 0 }
-                  : screen.lvl
+                  : screen.lvl && !screen.practiceReview
                     ? { ...getProg(screen.kid!, screen.track!), lvl: screen.lvl }
                     : getProg(screen.kid!, screen.track!)}
               exactLvl={!!jardimState || !!screen.rescue || !!screen.lvl || !!screen.dojoSource || screen.track === "aula" || screen.track === "matricula"} // sequências puras: sem banco/aquecimento por cima
               rescue={jardimState ? undefined : screen.rescue}
               progressionMode={pratica ? "practice" : jardimState ? "garden" : "journey"}
+              practiceReviewLevel={screen.practiceReview ? screen.lvl : undefined}
               gardenState={jardimState || undefined}
               sound={sound}
               onToggleSound={toggleSound}

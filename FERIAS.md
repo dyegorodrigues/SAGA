@@ -7,7 +7,11 @@
 3. No perfil de **1º ano**, experimente **Começar Sondagem**. É uma atividade curta de entrada. Ao terminar, o Tutor indica o próximo passo. O nível é calculado por habilidade, a partir das respostas independentes.
 4. Terminada a missão, toque em **Ver Outros Jogos**. A gravação é automática. Volte à lista de perfis para trocar de criança.
 
-A Jornada ensina os conceitos com objetos, representações e numerais. A adição começa juntando grupos, e a subtração, retirando objetos. No **Tutor** e no **Dojo**, os botões **Contar**, **Somar** e **Subtrair** abrem quatro exercícios a partir do nível 1. Cada treino sobe de nível depois de três acertos independentes seguidos e guarda seu próprio progresso. As provas de fluência do Dojo são liberadas conforme a Jornada.
+A Jornada ensina os conceitos com objetos, representações e numerais. No **Tutor** e no **Dojo**, **Contar**, **Somar**, **Subtrair** e **Trocar grupos** abrem rodadas de quatro exercícios. Cada treino tem cinco níveis e sobe com três acertos independentes seguidos. Toque em **Níveis** para rever um nível já alcançado e retomar depois do ponto atual.
+
+No **Jardim**, toque em uma atividade, como **Olhômetro Relâmpago**, para começar do nível 1. No **Dojo do Sensei**, os Templos de Adição e Subtração também levam ao treino com figuras desde o início. Alcançar o nível 3 da mesma habilidade pela prática ou pela Jornada libera o primeiro desafio de fluência correspondente.
+
+Em **Trocar grupos**, a criança muda a posição dos mesmos objetos e resolve a conta. O botão **Contar do maior** parte do grupo maior e soma um objeto do grupo menor a cada toque. O exercício apresenta conjuntos pequenos nos primeiros níveis e inclui somas que passam de dez a partir do nível 3. [IES — contagem a partir de uma parcela na adição inicial](https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/WWC2021006-Math-PG.pdf#page=32)
 
 O Tutor prioriza as habilidades de quantidade, contagem e parte-todo que preparam as primeiras contas. Essa ordem segue a recomendação de desenvolver número e operações em etapas, começando por conjuntos pequenos. [Teaching Math to Young Children](https://ies.ed.gov/ncee/wwc/practiceguide/18)
 
@@ -37,8 +41,11 @@ Em outro terminal, com Chromium instalado, rode a sonda pela entrada pública do
 node scripts/sonda-ferias.mjs
 SAGA_VIEWPORT=tablet node scripts/sonda-ferias.mjs
 node scripts/sonda-pratica-inicial.mjs
+node scripts/sonda-dojo-iniciante.mjs
 ```
 
 A sonda cria dois perfis pela interface, conta os objetos, erra, tenta de novo, encerra a sondagem e reabre a aba. Ela verifica os níveis salvos por habilidade, o isolamento dos dois perfis e a reprodução de arquivos de voz. As capturas e o resumo JSON ficam no diretório informado ao final do comando.
 
 A sonda de prática abre o Dojo como visitante num celular de 320 × 480, alcança a última tecla da soma, refaz uma resposta, pratica subtração e reabre o perfil com os dois níveis salvos.
+
+A sonda do Dojo inicia os treinos sem histórico, revisa um nível anterior, libera a fluência do Jardim e do Templo de Adição, inverte dois grupos e mede o apoio na contagem. Ela usa o caminho normal do visitante em um celular de 360 × 560.

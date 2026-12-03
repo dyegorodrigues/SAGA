@@ -50,6 +50,7 @@ const TAMPA_MS = 700;
 interface Props {
   spec: MolduraSpec;
   onAnswer?: (valor: number, acao: AcaoDaMoldura) => void;
+  onHelp?: () => void;
   disabled?: boolean;
   falar?: (texto: string) => void;
   /** Prende a fase — a sonda mede um estado por vez. */
@@ -72,24 +73,11 @@ interface Props {
   } | null;
 }
 
-export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, pausada, mostrar }: Props) {
+export function MolduraStage({ spec, onAnswer, onHelp, disabled, falar, fase: faseFixa, pausada, mostrar }: Props) {
   const [faseInterna, setFaseInterna] = React.useState<FaseDaMoldura>(
     spec.modo === "faltam" ? "preparando" : "mostrando",
   );
   const [escolha, setEscolha] = React.useState<number | null>(null);
-  /**
-   * A criança pediu para ver de novo.
-   *
-   * A moldura mostra as fichas e TAMPA — é isso que cria a pergunta. Mas se a
-   * criança piscou, olhou para o lado ou o adulto falou com ela nesses dois
-   * segundos e meio, a tela fica com a tampa fechada e duas alternativas, e a
-   * única saída é chutar. O pai descreveu essa exata tela: "ele tampa, mas não
-   * mostra o que tinha antes, é muito rápido".
-   *
-   * Ver de novo não estraga o exercício — a memória ainda é dela, e quem vê
-   * duas vezes ainda precisa lembrar. Chutar é que estraga.
-   */
-  const [espiadas, setEspiadas] = React.useState(0);
   const relogios = React.useRef<number[]>([]);
 
   const emAula = mostrar != null && Object.keys(mostrar).length > 0;
@@ -151,9 +139,21 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
     if (spec.enunciado) falar?.(spec.enunciado);
   }, [fase, emAula, pausada, escolha, spec, falar]);
 
+  /**
+   * A repetição reabre a cena a pedido da criança.
+   *
+   * A moldura mostra as fichas e TAMPA — é isso que cria a pergunta. Mas se a
+   * criança piscou, olhou para o lado ou o adulto falou com ela nesses dois
+   * segundos e meio, a tela fica com a tampa fechada e duas alternativas, e a
+   * única saída é chutar. O pai descreveu essa exata tela: "ele tampa, mas não
+   * mostra o que tinha antes, é muito rápido".
+   *
+   * Ver de novo não estraga o exercício — a memória ainda é dela, e quem vê
+   * duas vezes ainda precisa lembrar. Chutar é que estraga.
+   */
   function verDeNovo() {
     if (disabled || escolha !== null || emAula || pausada || faseFixa) return;
-    setEspiadas(n => n + 1);
+    onHelp?.();
     jaPerguntou.current = false;
     setFaseInterna("mostrando");
     const agenda = (fase: FaseDaMoldura, ms: number) => {

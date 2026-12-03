@@ -41,6 +41,16 @@ describe("progressEngine", () => {
     expect(ultimoNivel.transition).toBeNull();
   });
 
+  it("rever uma faixa registra respostas sem trocar a faixa atual nem a sequência", () => {
+    const antes = progress({ lvl: 4, maxLvl: 5, streak: 2, bad: 2, tot: 12, ok: 10 });
+    const modo = { kind: "practice-review" } as const;
+    const acerto = applyJourneyAnswer(antes, true, false, undefined, modo);
+    const erro = applyJourneyAnswer(acerto.progress, false, false, undefined, modo);
+    expect(erro.progress).toMatchObject({ lvl: 4, maxLvl: 5, streak: 2, bad: 2, tot: 14, ok: 11 });
+    expect(acerto.transition).toBeNull();
+    expect(erro.transition).toBeNull();
+  });
+
   it("keeps warmup errors from increasing frustration", () => {
     const result = applyJourneyAnswer(progress({ lvl: 3, streak: 2, bad: 2 }), false, true);
 

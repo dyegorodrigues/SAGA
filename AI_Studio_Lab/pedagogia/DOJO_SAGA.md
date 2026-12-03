@@ -55,6 +55,12 @@ O Dojo tem **quatro modos**. Nos dois primeiros o algoritmo decide tudo; nos doi
 
 Em todos: sem nota, sem ranking entre crianças, sem punição. O adversário é o próprio tempo de ontem.
 
+### Entrada a partir do nível 1
+
+A tela do Dojo oferece sessões de quatro exercícios conceituais a partir do nível 1. Os cartões de adição, subtração e do Jardim usam as mesmas fichas da Jornada. A prática guarda o andamento por habilidade e por criança. Três acertos independentes seguidos avançam um nível. Rever um nível alcançado registra a atividade e preserva o ponto de retomada.
+
+O nível 3 alcançado na prática da própria competência-mãe também estabelece a base para seu desafio de fluência. O desbloqueio consulta o maior nível alcançado nas duas entradas. O histórico da prática fica em `progress["pratica-*"]` e os desafios de fluência continuam em `dojoTracks`, com os requisitos de precisão e tempo descritos neste documento. A prática de trocar parcelas tem progressão própria.
+
 ---
 
 ## §3. O CORAÇÃO: DUAS UNIDADES DE FLUÊNCIA
@@ -256,7 +262,7 @@ O Dojo usa a metáfora até o fim — treino é identidade, não obrigação:
 
 ## §7. O JARDIM DO DOJO — fluência para quem não lê nem conta (4-6 anos)
 
-A resposta ao "e o meu filho de 4?": fluência pré-simbólica existe, e é a MAIS importante — é o alicerce perceptual de todo cálculo mental futuro (a linhagem do soroban/anzan: primeiro o olho, depois a imagem mental, por último o símbolo). Trilhas do Jardim (destravam quando a competência-mãe chega ao NÍVEL 3 ou já está dominada):
+A resposta ao "e o meu filho de 4?": fluência pré-simbólica existe, e é a MAIS importante — é o alicerce perceptual de todo cálculo mental futuro (a linhagem do soroban/anzan: primeiro o olho, depois a imagem mental, por último o símbolo). Cada cartão oferece a prática inicial. Os desafios abaixo ficam disponíveis quando a competência-mãe chega ao nível 3 pela Jornada ou pela prática equivalente, ou quando já está dominada:
 
 - **JD1 · Olhômetro Relâmpago** (mãe: N1.03): bolinhas piscam 1,5s → some → toca a quantidade (respostas como conjuntos de bolinhas, depois numerais quando N1.06 ≥ 3). Progressão: 1-3 → 1-5 → arranjos de dado → arranjos irregulares → **flash de 0,8s** (o olho ficando anzan).
 - **JD2 · A Mão Relâmpago** (mãe: N1.08): mãos/dedos piscam → quanto? (a sub-base 5 virando reflexo: 4 é "mão sem polegar" SEM contar). **Ficha completa de 9 seções em `FICHAS_F0_COMPLETAS.md`.**

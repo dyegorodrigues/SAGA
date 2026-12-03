@@ -59,6 +59,29 @@ function renderMaster(mixedAvailable: boolean) {
 }
 
 describe("P8 — DojoTab consome o Jardim real", () => {
+  it("abre o jogo inicial e libera o desafio quando a mesma habilidade atinge nível 3", () => {
+    const onPractice = vi.fn();
+    const onGardenTrack = vi.fn();
+    const onOpenPicker = vi.fn();
+    const props = { onPractice, onGardenTrack, onOpenPicker, onMixed: vi.fn() };
+    const { rerender } = render(<DojoTab {...props} prog={{}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Olhômetro Relâmpago, nível 1 de 5" }));
+    expect(onPractice).toHaveBeenCalledWith("pratica-olhometro", 1);
+    expect(onGardenTrack).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Dojo do Sensei" }));
+    fireEvent.click(screen.getByRole("button", { name: /Templo da Adição/ }));
+    expect(onPractice).toHaveBeenLastCalledWith("pratica-somar", 1);
+    rerender(<DojoTab {...props} prog={{ "pratica-olhometro": P(2, 3), "pratica-somar": P(2, 3) }} />);
+    fireEvent.click(screen.getByRole("button", { name: /Templo da Adição/ }));
+    expect(onOpenPicker).toHaveBeenCalledWith(expect.objectContaining({ id: "dojo_add" }));
+    fireEvent.click(screen.getByRole("button", { name: "Jardim" }));
+    fireEvent.click(screen.getByRole("button", { name: "Olhômetro Relâmpago, degrau 1 de 5" }));
+    expect(onGardenTrack).toHaveBeenCalledWith(expect.objectContaining({ id: "JD1" }), 1);
+    fireEvent.click(screen.getByLabelText("Escolher nível de Olhômetro Relâmpago"));
+    fireEvent.click(screen.getByRole("button", { name: "Olhômetro Relâmpago, nível 1" }));
+    expect(onPractice).toHaveBeenLastCalledWith("pratica-olhometro", 1);
+  });
+
   it("mostra exatamente as cinco trilhas JD implementadas, não a lista CRA da Jornada", () => {
     renderGarden();
     expect(screen.getByText("Olhômetro Relâmpago")).toBeTruthy();

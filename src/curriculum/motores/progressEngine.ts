@@ -31,7 +31,7 @@ export interface AnswerProgressResult {
 }
 
 export interface ProgressionMode {
-  kind: "journey" | "rescue" | "practice";
+  kind: "journey" | "rescue" | "practice" | "practice-review";
   requiredLevel?: number;
 }
 
@@ -136,6 +136,12 @@ export function applyJourneyAnswer(
     ...(normalizedAttempt ? { lastDay: normalizedAttempt.practiceDay } : {}),
   };
   let transition: ProgressTransition = null;
+
+  if (mode.kind === "practice-review") {
+    // Rever um degrau registra a tentativa e preserva a dificuldade escolhida pelo motor.
+    progress.ok += Number(right);
+    return { progress: protectConceptualStreak(progress), transition };
+  }
 
   if (right) {
     progress.ok += 1;
