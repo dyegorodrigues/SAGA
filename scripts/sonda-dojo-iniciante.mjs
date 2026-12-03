@@ -4,6 +4,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { chaveDaFala } from "../src/audio/chaveDaFala.ts";
 
 const url = new URL(process.argv[2] ?? "http://127.0.0.1:3000/SAGA/");
 assert.equal(url.search, "");
@@ -16,7 +17,18 @@ const viewport = { width: 360, height: 560 };
 
 try {
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+  await context.addInitScript(() => {
+    window.falasEncerradas = [];
+    const AudioNativo = window.Audio;
+    window.Audio = class extends AudioNativo {
+      constructor(url) {
+        super(url);
+        this.addEventListener("ended", () => window.falasEncerradas.push(this.src));
+      }
+    };
+  });
   const page = await context.newPage();
+  const toque = await context.newCDPSession(page);
   page.setDefaultTimeout(20000);
   const button = name => page.getByRole("button", { name, exact: typeof name === "string" });
   const stage = page.getByTestId("visual-addition-f13");
@@ -31,6 +43,21 @@ try {
     if (resource.origin === url.origin && response.status() >= 400) errors.push(`${response.status()} ${resource.pathname}`);
     if (resource.origin === url.origin && response.ok() && /cadu-.*\.mp3$/.test(resource.pathname)) audios.push(resource.pathname);
   });
+
+  const contarFinaisDeAudio = () => page.evaluate(() => window.falasEncerradas.length);
+  async function esperarFala(texto, desde = 0) {
+    await page.waitForFunction(({ arquivo, inicio }) =>
+      window.falasEncerradas.slice(inicio).some(url => url.endsWith(arquivo)),
+    { arquivo: `cadu-${chaveDaFala(texto)}.mp3`, inicio: desde });
+  }
+
+  async function verificarEncaixe(valor) {
+    await page.waitForFunction(numero => {
+      const sapo = document.querySelector("[data-reta-personagem]").getBoundingClientRect();
+      const marca = document.querySelector(`[data-reta-tick="${numero}"]`).getBoundingClientRect();
+      return Math.abs((sapo.left + sapo.right) / 2 - (marca.left + marca.right) / 2) < 1;
+    }, valor, { timeout: 1500 });
+  }
 
   async function avancar(ultima) {
     const next = button(ultima ? "Ver Resultado" : "Avançar");
@@ -70,6 +97,51 @@ try {
     await button("Dojo").tap();
   }
 
+  async function jogarPasso(nivel) {
+    await button(`O Passo Seguinte, nível ${nivel} de 5`).tap();
+    const reta = page.locator("[data-reta-surface]");
+    const sapo = reta.locator("[data-reta-personagem]");
+    for (let i = 0; i < 4; i += 1) {
+      await sapo.waitFor();
+      const partida = Number(await sapo.getAttribute("data-posicao"));
+      const resposta = partida + 1;
+      await page.getByText(`Qual número vem depois de ${partida}?`, { exact: true }).waitFor();
+      assert.equal(await button(/^\d+$/).count(), 0, "A reta tem uma só porta de resposta");
+      const marca = reta.locator(`[data-reta-tick="${resposta}"]`);
+      if (nivel === 1 && i === 0) {
+        await esperarFala(`Qual número vem depois de ${partida}?`);
+        await reta.scrollIntoViewIfNeeded();
+        await verificarEncaixe(partida);
+        const origem = await reta.locator(`[data-reta-tick="${partida}"]`).boundingBox();
+        const destino = await marca.boundingBox();
+        const centro = origem.x + origem.width / 2;
+        const passo = destino.x + destino.width / 2 - centro;
+        const y = origem.y + origem.height / 2;
+        const quantidadeDeFalas = await contarFinaisDeAudio();
+        await toque.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: centro + passo * 0.1, y }] });
+        await toque.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: centro + passo * 0.7, y }] });
+        await verificarEncaixe(resposta);
+        assert.equal(Number(await sapo.getAttribute("data-posicao")), partida, "Arrastar prepara a escolha");
+        await toque.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await esperarFala(String(resposta), quantidadeDeFalas);
+        await verificarEncaixe(resposta);
+        assert.equal(Number(await sapo.getAttribute("data-posicao")), resposta);
+        await page.screenshot({ path: join(output, "05-sapinho-encaixado.png") });
+        const antesDeConfirmar = await contarFinaisDeAudio();
+        await button(new RegExp(`^confirmar: ${resposta}$`, "i")).tap();
+        await esperarFala(String(resposta), antesDeConfirmar);
+      } else {
+        // Os botões de marca atendem teclado. O toque físico vem pela superfície.
+        const box = await marca.boundingBox();
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        await button(new RegExp(`^confirmar: ${resposta}$`, "i")).tap();
+      }
+      await avancar(i === 3);
+    }
+    await button(/Ver Outros Jogos/i).tap();
+    await button("Dojo").tap();
+  }
+
   await page.goto(url.href);
   await button("Começar sem Conta").tap();
   await button(/Criar Primeiro Perfil/).tap();
@@ -78,6 +150,18 @@ try {
   await button(/Iara Teste/).tap();
   await button("Dojo").tap();
   await button("Jardim").tap();
+  await jogarPasso(1);
+  await jogarPasso(2);
+  await button("O Passo Seguinte, nível 3 de 5").tap();
+  const antecessor = page.getByText(/^Qual número vem antes de (\d+)\?$/);
+  const origemSimbolica = Number((await antecessor.innerText()).match(/\d+/)[0]);
+  assert.equal(await page.locator("[data-reta-surface]").count(), 0);
+  await esperarFala(`Qual número vem antes de ${origemSimbolica}?`);
+  await button(String(origemSimbolica - 1)).tap();
+  await button(`Confirmar: ${origemSimbolica - 1}`).tap();
+  await avancar(false);
+  await button("Sair da missão").tap();
+  await button("Dojo").tap();
   await button("Olhômetro Relâmpago, nível 1 de 5").scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(output, "01-jardim-iniciante.png") });
   await button("Olhômetro Relâmpago, nível 1 de 5").tap();
@@ -116,7 +200,27 @@ try {
   assert.ok(await button(/Nível 1\b.*Até 5/).isEnabled());
   assert.ok(await button(/Nível 3\b.*Amigos do 10/).isDisabled());
   await page.screenshot({ path: join(output, "02-templo-liberado.png") });
-  await button("Fechar").tap();
+  await button(/Nível 1\b.*Até 5/).tap();
+  const dojoConta = page.locator("[data-dojo-conta]");
+  const termos = (await dojoConta.innerText()).match(/\d+/g).map(Number);
+  const totalDojo = termos[0] + termos[1];
+  const alternativasDojo = page.getByRole("group", { name: "Alternativas" });
+  const respostaDojo = alternativasDojo.getByRole("button", { name: String(totalDojo), exact: true });
+  const antesDeEscolher = await contarFinaisDeAudio();
+  await respostaDojo.tap();
+  await esperarFala(String(totalDojo), antesDeEscolher);
+  assert.match(await dojoConta.innerText(), /\?$/);
+  assert.equal(await button("Avançar").count(), 0);
+  await page.screenshot({ path: join(output, "06-dojo-confirma.png") });
+  const antesDoResultado = await contarFinaisDeAudio();
+  await button(`Confirmar: ${totalDojo}`).tap();
+  await page.getByText(`Resultado: ${totalDojo}`, { exact: true }).waitFor();
+  assert.match(await dojoConta.innerText(), new RegExp(`= ${totalDojo}$`));
+  await esperarFala(String(totalDojo), antesDoResultado);
+  assert.match(await dojoConta.innerText(), new RegExp(`= ${totalDojo}$`));
+  await page.waitForFunction(() => document.querySelector("[data-dojo-conta]")?.textContent.endsWith("?"));
+  await button("Sair da missão").tap();
+  await button("Dojo").tap();
 
   await button("Trocar grupos").tap();
   await button("Trocar os grupos").waitFor();
@@ -184,6 +288,7 @@ try {
   await writeFile(join(output, "resultado.json"), JSON.stringify({
     viewport, jardim: prog["pratica-olhometro"].maxLvl, templo: prog["pratica-somar"].maxLvl,
     revisao: true, troca: [a, b, a + b], montar: pedido, som: [...new Set(audios)], salvou: true,
+    reta: { encaixeAntesDuranteEDepois: true, antecessor: origemSimbolica - 1 }, resultadoFalado: totalDojo,
   }, null, 2));
   console.log(`Jardim, Templo, troca e reabertura verificados em ${output}`);
 } finally {

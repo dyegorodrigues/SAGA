@@ -132,7 +132,7 @@ interface Props {
 }
 
 export function GameLoopExerciseRenderer({
-  q, status, idx, handlePick, timeLeft, promptDone,
+  q, status, idx, handlePick, promptDone,
   guidedIdx, mockTutorialN, tutShow, journeyDone, flashHidden,
   sel, totalQFor, track,
   aulaSuggest, guidedNarr, playAulinha,
@@ -153,7 +153,16 @@ export function GameLoopExerciseRenderer({
     <>
       <div className="relative">
         {status === "right" && <Burst />}
-        {q.kind === "rapid-fire" && <RapidFire q={q} onAnswer={handlePick} disabled={status !== null} timeLeft={timeLeft} />}
+        {q.kind === "rapid-fire" && (
+          <RapidFire
+            q={q}
+            onAnswer={(valor, momentoDaEscolha) => handlePick(valor, undefined, { momentoDaEscolha })}
+            disabled={status !== null || demonstrando}
+            escolhida={sel}
+            tentadas={hiddenOpts}
+            falar={sound ? texto => speak(texto) : undefined}
+          />
+        )}
         {q.kind === "singapore-bars" && <SingaporeBars q={q} onAnswer={handlePick} disabled={status !== null} />}
         {q.kind === "story-bars" && q.uiProps && <StoryBarsStage spec={q.uiProps as never} />}
         {q.kind === "tabuada" && q.uiProps && <TabuadaStage spec={q.uiProps as never} />}

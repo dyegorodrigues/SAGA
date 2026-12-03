@@ -70,6 +70,13 @@ const qSig = (q: Question) =>
   ].join("|");
 
 const qSpeech = (q: Question, withHowto = true) => {
+  if (q.kind === "rapid-fire" && q.expr) {
+    const conta = q.expr
+      .replace(/\s*=\s*\?$/, "")
+      .replace(" + ", " mais ").replace(" - ", " menos ")
+      .replace(" × ", " vezes ").replace(" ÷ ", " dividido por ");
+    return `Quanto é ${conta}?`;
+  }
   // Na soma concreta, a instrução gravada acompanha os objetos. Sem objetos, a voz diz as parcelas.
   const usaFalaDaFicha = q.kind === "emojirow-riscar-f15"
     || (q.kind === "visual-addition-f13" && q.uiProps?.representacao !== "objetos");
@@ -80,7 +87,7 @@ const qSpeech = (q: Question, withHowto = true) => {
   // howto = instrução de COMO fazer; falada só na 1ª questão (evita repetição robótica)
   // Estas fichas já dizem o gesto junto com a pergunta. Concatenar outra
   // instrução repetia a mesma ação e impedia usar a gravação curta.
-  const enunciadoCompleto = q.kind === "touchcount" || q.kind === "visual-addition-f13" || q.kind === "emojirow-riscar-f15" || q.kind === "touchplace";
+  const enunciadoCompleto = q.kind === "touchcount" || q.kind === "visual-addition-f13" || q.kind === "emojirow-riscar-f15" || q.kind === "touchplace" || q.uiProps?.vizinho === true;
   return base + alvo + (withHowto && !enunciadoCompleto && q.howto ? " ... " + q.howto : "");
 };
 
@@ -449,7 +456,7 @@ export function GameLoop({
   useEffect(() => {
     // journey narra sozinho; na 1ª visita com aulinha automática, a AULA vem primeiro
     // e o enunciado é falado ao fim dela (ver efeito da aulinha)
-    if (sound && !done && !status && q.kind !== "journey" && q.kind !== "audiochoice" && !palcoNarraPergunta && !autoAula) {
+    if (sound && !done && !status && q.kind !== "journey" && q.kind !== "audiochoice" && q.kind !== "rapid-fire" && !palcoNarraPergunta && !autoAula) {
       const isFirstQ = idx === 0;
       const isNewKind = lastSpokenKindRef.current !== q.kind;
       const spokenPrompt = qSpeech(q, false);
@@ -459,7 +466,7 @@ export function GameLoop({
       // Fala a pergunta em voz alta se for a 1ª questão da missão (isFirstQ)
       // OU se mudou o tipo/formato de ficha (isNewKind)
       // OU se a pergunta em si mudou (isNewPrompt)
-      if (isFirstQ || isNewKind || isNewPrompt) {
+      if (isFirstQ || isNewKind || isNewPrompt || q.uiProps?.vizinho === true) {
         lastSpokenPromptRef.current = spokenPrompt;
         lastSpokenKindRef.current = q.kind;
 
@@ -566,7 +573,8 @@ export function GameLoop({
     }
 
     answeredRef.current = true;
-    const durationMs = Math.min(30000, Math.max(0, Date.now() - t0));
+    const momentoDaResposta = q.kind === "rapid-fire" ? answerMeta?.momentoDaEscolha ?? Date.now() : Date.now();
+    const durationMs = Math.min(30000, Math.max(0, momentoDaResposta - t0));
     const targetRtSeconds = q.rt_max_s ?? track.rt_max_s;
     const diagnostics = summarizeQuestionDiagnostics(questionDiagnosticsRef.current, right);
     const helpUsed = helpUsedRef.current || answerMeta?.helpUsed === true;
@@ -765,9 +773,10 @@ export function GameLoop({
       if (currentToast && currentToast.startsWith("Subiu")) sfx.level();
     }
 
-    // O acerto já tem cor, texto e som breve; falar de mascote atrasava a próxima questão.
-    // No erro, a única fala adicional é a explicação matemática.
-    const fb = right ? "Acertou!" : (q.explain || "Tente de novo.");
+    // Na reta e no treino de fluência, a própria resposta fecha a ação da criança.
+    const falaResultado = (q.kind === "rapid-fire" || q.uiProps?.vizinho === true) && typeof q.answer === "number"
+      ? String(q.answer) : null;
+    const fb = falaResultado ? `Resultado: ${falaResultado}` : right ? "Acertou!" : (q.explain || "Tente de novo.");
 
     setProg(p);
     setStatus(right ? "right" : "wrong");
@@ -821,11 +830,18 @@ export function GameLoop({
     // A criança pode PULAR a qualquer momento clicando no botão 'Avançar' ou tocando na tela
     advanceRef.current = doTransition;
 
+    const avancarSePendente = () => { if (advanceRef.current === doTransition) doTransition(); };
+    if (sound && !feedbackAutoral && falaResultado && val !== "__timeout__") {
+      // Cadu termina primeiro. O teto evita prender a rodada se o áudio falhar.
+      speak(falaResultado, { onEnd: () => setTimeout(avancarSePendente, 650) });
+      setTimeout(avancarSePendente, 3400);
+      return;
+    }
     if (sound && !feedbackAutoral && !right) speak(fb);
     if (val !== "__timeout__") {
       // Palcos com retorno próprio mantêm o tempo pedagógico da ficha.
       const espera = feedbackAutoral ? authorialFeedbackHoldMs(q, answerMeta) : right ? 1600 : 7000;
-      setTimeout(() => { if (advanceRef.current === doTransition) doTransition(); }, espera);
+      setTimeout(avancarSePendente, espera);
     }
   };
 

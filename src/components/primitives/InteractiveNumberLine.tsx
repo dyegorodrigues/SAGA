@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { tokens, UIState } from '../../styles/tokens';
 
 /** Geometria compartilhada pelo wrapper legado e pelo palco autoral F19. */
@@ -26,6 +26,9 @@ export interface InteractiveNumberLineSurfaceProps {
   state?: UIState;
   numeraisVisiveis?: number[];
   target?: number;
+  referencia?: number;
+  /** O sapinho pousa nas marcas. Em F19 o foguete ainda acompanha o dedo. */
+  encaixarNoArrasto?: boolean;
   pulsarTarget?: boolean;
   pathFrom?: number | null;
   pathTo?: number | null;
@@ -60,6 +63,8 @@ export function InteractiveNumberLineSurface({
   state = 'ocioso',
   numeraisVisiveis,
   target,
+  referencia,
+  encaixarNoArrasto = false,
   pulsarTarget = false,
   pathFrom = null,
   pathTo = null,
@@ -70,6 +75,7 @@ export function InteractiveNumberLineSurface({
   onDragTick,
   onDragRelease,
 }: InteractiveNumberLineSurfaceProps) {
+  const reduzirMovimento = useReducedMotion();
   const length = Math.max(1, end - start);
   const lineRef = useRef<HTMLDivElement>(null);
   const [dragPct, setDragPct] = useState<number | null>(null);
@@ -107,7 +113,7 @@ export function InteractiveNumberLineSurface({
   function updateDrag(clientX: number, emitTicks: boolean) {
     const geometry = geometryAt(clientX);
     if (!geometry) return null;
-    setDragPct(geometry.pct);
+    setDragPct(encaixarNoArrasto ? pctFor(geometry.value) : geometry.pct);
     if (emitTicks) emitCrossedTicks(geometry.value);
     return geometry;
   }
@@ -170,6 +176,11 @@ export function InteractiveNumberLineSurface({
   }
 
   const currentPct = dragPct !== null ? dragPct : pctFor(position);
+  const deslocamento = dragPct !== null || reduzirMovimento
+    ? { duration: 0 }
+    : encaixarNoArrasto
+      ? { type: 'tween' as const, duration: 0.16 }
+      : { type: 'spring' as const, stiffness: 300, damping: 25 };
   const hasPath = pathFrom !== null && pathTo !== null && pathFrom !== pathTo;
   const pathLeft = hasPath ? Math.min(pctFor(pathFrom!), pctFor(pathTo!)) : 0;
   const pathWidth = hasPath ? Math.abs(pctFor(pathTo!) - pctFor(pathFrom!)) : 0;
@@ -275,7 +286,15 @@ export function InteractiveNumberLineSurface({
                 <span
                   data-reta-label={value}
                   className="mt-2 whitespace-nowrap font-black tabular-nums text-sm sm:text-base md:text-2xl"
-                  style={{ color: tokens.cor.texto.principal, visibility: labels.has(value) ? 'visible' : 'hidden' }}
+                  style={{
+                    color: tokens.cor.texto.principal,
+                    visibility: labels.has(value) ? 'visible' : 'hidden',
+                    ...(referencia === value && {
+                      paddingInline: 4,
+                      borderRadius: 4,
+                      backgroundColor: `color-mix(in srgb, ${tokens.cor.elementos.base_A} 22%, transparent)`,
+                    }),
+                  }}
                 >
                   {value}
                 </span>
@@ -287,14 +306,15 @@ export function InteractiveNumberLineSurface({
         <motion.div
           data-reta-personagem
           data-posicao={position}
+          initial={false}
           animate={{ left: `${currentPct}%`, x: errorPulse ? [0, -7, 7, -4, 0] : 0 }}
-          transition={{ left: { type: dragPct !== null ? "tween" : "spring", duration: dragPct !== null ? 0 : undefined, stiffness: 300, damping: 25 }, x: { duration: 0.45 } }}
+          transition={{ left: deslocamento, x: { duration: reduzirMovimento ? 0 : 0.45 } }}
           className="absolute rounded-full shadow-lg flex items-center justify-center text-white font-bold pointer-events-none z-10"
           style={{
             width: TAMANHO_DO_SAPO,
             height: TAMANHO_DO_SAPO,
-            top: `calc(50% - ${TAMANHO_DO_SAPO / 2}px)`,
-            transform: `translate(-50%, -${SUBIDA_DO_SAPO}px)`,
+            top: `calc(50% - ${TAMANHO_DO_SAPO / 2 + SUBIDA_DO_SAPO}px)`,
+            marginLeft: -TAMANHO_DO_SAPO / 2,
             backgroundColor: disabled ? '#94A3B8' : tokens.cor.elementos.base_A,
             border: `4px solid ${disabled ? '#CBD5E1' : '#FFFFFF'}`,
             fontSize: '32px',
@@ -311,7 +331,7 @@ export function InteractiveNumberLineSurface({
  * Wrapper legado. Mantém o contrato histórico: arrastar/tocar escolhe posição e
  * o botão CONFIRMAR publica a resposta. F19 não usa este botão; usa a superfície.
  */
-export function InteractiveNumberLine({ q, start: _start, end: _end, startPos: _startPos, emoji: _emoji, onAnswer, disabled, state = 'ocioso' }: { q?: any; start?: number; end?: number; startPos?: number; emoji?: string; onAnswer: (val: any) => void; disabled: boolean; state?: UIState }) {
+export function InteractiveNumberLine({ q, start: _start, end: _end, startPos: _startPos, emoji: _emoji, onAnswer, disabled, falar, state = 'ocioso' }: { q?: any; start?: number; end?: number; startPos?: number; emoji?: string; onAnswer: (val: number) => void; disabled: boolean; falar?: (texto: string) => void; state?: UIState }) {
   const start = _start ?? q?.nlStart ?? 0;
   const end = _end ?? q?.nlEnd ?? 10;
   const sp = _startPos ?? q?.nlStartPos;
@@ -321,10 +341,16 @@ export function InteractiveNumberLine({ q, start: _start, end: _end, startPos: _
     if (!disabled) setPos(sp !== undefined ? sp : start);
   }, [q, start, sp, disabled]);
 
+  function escolher(value: number) {
+    if (disabled) return;
+    setPos(value);
+    falar?.(String(value));
+  }
+
   function chooseFromDrag(clientX: number, rect: DOMRect) {
     if (!rect.width) return;
     const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    setPos(start + Math.round(pct * (end - start)));
+    escolher(start + Math.round(pct * (end - start)));
   }
 
   return (
@@ -336,7 +362,9 @@ export function InteractiveNumberLine({ q, start: _start, end: _end, startPos: _
         emoji={_emoji ?? q?.emoji ?? "🐸"}
         disabled={disabled}
         state={state}
-        onTapTick={value => !disabled && setPos(value)}
+        referencia={sp}
+        encaixarNoArrasto
+        onTapTick={escolher}
         onDragRelease={chooseFromDrag}
       />
       <div className="mt-4 flex justify-center h-16">

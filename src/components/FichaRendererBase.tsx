@@ -104,7 +104,7 @@ export function FichaRenderer({ question, onAnswer, disabled, promptDone = true,
       return <div className="flex justify-center"><NumberBond {...uiProps} /></div>;
 
     case 'numberline':
-      return <InteractiveNumberLine {...uiProps} onAnswer={handleInteract} disabled={disabled} />;
+      return <InteractiveNumberLine {...uiProps} onAnswer={handleInteract} disabled={disabled} falar={falar} />;
 
     case 'numberline-f19': {
       const spec = uiProps as Reta20Spec;

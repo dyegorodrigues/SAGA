@@ -51,6 +51,8 @@ export interface Option {
 
 /** Context from production interactions that do not select a Question option. */
 export interface AnswerMeta {
+  /** No Sensei, a fluência vai até a escolha do número, antes do botão de confirmar. */
+  momentoDaEscolha?: number;
   /** Ajuda pedida dentro do palco, como juntar os grupos na soma. */
   helpUsed?: boolean;
   /**

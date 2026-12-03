@@ -123,7 +123,10 @@ export const PALCOS_QUE_RESPONDEM = new Set([
   "problemas-medida-f82", "conversao-unidades-f93", "jornal-turma-f64",
   "media-chance-f83", "estatistica-chance-f95",
 ]);
-export function shouldRenderQuestionOptions(q: Question): boolean { return Boolean(q.options) && q.kind !== "vertical" && q.kind !== "numberline-interactive" && q.kind !== "drag-group" && q.kind !== "array" && !PALCOS_QUE_RESPONDEM.has(q.kind as string); }
+export function shouldRenderQuestionOptions(q: Question): boolean {
+  if (q.kind === "numberline" && q.uiProps?.interactive) return false;
+  return Boolean(q.options) && q.kind !== "vertical" && q.kind !== "numberline-interactive" && q.kind !== "drag-group" && q.kind !== "array" && !PALCOS_QUE_RESPONDEM.has(q.kind as string);
+}
 /**
  * Tudo o que a tentativa CERTA provou, para o motor de maestria.
  *

@@ -88,3 +88,35 @@ it.each(["N3.01", "N3.02"])("deixa a criança pensar e errar sem o relógio fech
     vi.useRealTimers();
   }
 });
+
+it("mede a fluência do Sensei até a escolha confirmada e permite corrigir um erro", () => {
+  vi.useFakeTimers();
+  try {
+    const { view, commit } = abrirMissao([{
+      kind: "rapid-fire",
+      prompt: "",
+      expr: "2 + 3 = ?",
+      answer: 5,
+      options: [3, 4, 5, 6].map(value => ({ value, label: String(value) })),
+    }]);
+    const alternativas = within(view.getByRole("group", { name: "Alternativas" }));
+    fireEvent.click(alternativas.getByRole("button", { name: "3" }));
+    fireEvent.click(view.getByRole("button", { name: "Confirmar: 3" }));
+    expect(view.getByText("Olha de novo!")).toBeTruthy();
+    expect(view.queryByText("Resultado: 5")).toBeNull();
+    expect((alternativas.getByRole("button", { name: "3" }) as HTMLButtonElement).disabled).toBe(true);
+
+    act(() => vi.advanceTimersByTime(2200));
+    fireEvent.click(alternativas.getByRole("button", { name: "5" }));
+    act(() => vi.advanceTimersByTime(1500));
+    fireEvent.click(alternativas.getByRole("button", { name: "5" }));
+    expect(commit).not.toHaveBeenCalled();
+    fireEvent.click(view.getByRole("button", { name: "Confirmar: 5" }));
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit.mock.calls[0][1]).toBe(true);
+    expect(commit.mock.calls[0][3]).toBe(2200);
+    expect(view.getByText("Resultado: 5")).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -1,48 +1,67 @@
-import React, { useState, useEffect } from "react";
+import React, { useRef } from "react";
 import { Question } from "../../types";
-import { C } from "../Mascot";
-import { motion } from "motion/react";
+import { tokens } from "../../styles/tokens";
+import { AlternativasQueFalam } from "../gameloop/AlternativasQueFalam";
 
 interface Props {
-  timeLeft?: number | null;
   q: Question;
-  onAnswer: (val: any) => void;
+  onAnswer: (val: number | string, momentoDaEscolha?: number) => void;
   disabled: boolean;
+  escolhida?: number | string | null;
+  tentadas?: (number | string)[];
+  falar?: (texto: string) => void;
 }
 
-export function RapidFire({ q, onAnswer, disabled, timeLeft }: Props) {
-  // O Dojo de Velocidade {timeLeft != null ? ` - ${timeLeft}s` : ""} (Nível 4)
-  // Conta no centro, botões gigantes. Sem frufru.
-  
+export function RapidFire({ q, onAnswer, disabled, escolhida, tentadas = [], falar }: Props) {
+  const momentoDaEscolha = useRef<number | undefined>(undefined);
+  const alternativas = [...new Map(q.options.map(opt => [opt.value, {
+    valor: opt.value, rotulo: opt.label,
+  }])).values()];
+  const conta = q.expr || q.big || q.prompt;
+
   return (
-    <div className="flex flex-col items-center justify-center py-10">
-      <motion.div 
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        className="text-6xl font-black mb-12 text-slate-800"
+    <div className="flex flex-col items-center justify-center gap-1 py-4 sm:py-8">
+      <div
+        data-dojo-conta
+        className="mb-4 text-center text-5xl font-black text-slate-800 sm:text-6xl"
         style={{ fontFamily: "'Fredoka', sans-serif" }}
       >
-        {q.expr || q.big || q.prompt}
-      </motion.div>
+        {escolhida != null ? conta.replace(/\?$/, String(q.answer)) : conta}
+      </div>
 
-      <div className="flex gap-6 w-full justify-center px-4 max-w-lg">
-        {q.options.map((opt, i) => (
+      <AlternativasQueFalam
+        alternativas={alternativas}
+        onEscolher={valor => onAnswer(valor, momentoDaEscolha.current)}
+        falar={falar}
+        disabled={disabled}
+        escolhida={escolhida}
+        correta={q.answer}
+        className="grid w-full max-w-lg grid-cols-4 gap-2 sm:gap-3"
+        trazerConfirmacaoParaVista
+        renderAlternativa={(a, estado) => (
           <button
-            key={i}
-            disabled={disabled}
-            onClick={() => onAnswer(opt.value)}
-            className="flex-1 aspect-square rounded-2xl font-bold text-4xl text-white shadow-[0_8px_0_#0F6FD0] active:shadow-[0_0px_0_#0F6FD0] active:translate-y-2 transition-all cursor-pointer"
-            style={{ backgroundColor: C.ocean, fontFamily: "'Fredoka', sans-serif" }}
+            type="button"
+            disabled={estado.disabled || tentadas.includes(a.valor)}
+            aria-pressed={estado.armada || estado.escolhida}
+            onClick={() => {
+              if (!estado.armada) momentoDaEscolha.current = Date.now();
+              estado.onToque();
+            }}
+            className="min-h-14 min-w-0 rounded-2xl px-1 text-2xl font-black active:translate-y-1 disabled:opacity-50 sm:text-4xl"
+            style={{
+              fontFamily: "'Fredoka', sans-serif",
+              color: tokens.cor.texto.inverso,
+              backgroundColor: estado.escolhida
+                ? (estado.certa ? tokens.cor.feedback.acerto : tokens.cor.feedback.erro_suave)
+                : tokens.cor.acao.primaria,
+              outline: estado.armada ? `3px solid ${tokens.cor.texto.principal}` : undefined,
+              outlineOffset: 2,
+            }}
           >
-            {opt.label}
+            {a.rotulo}
           </button>
-        ))}
-      </div>
-      
-      <div className="mt-12 text-slate-400 font-bold uppercase tracking-widest text-sm flex items-center gap-2">
-        <span className="animate-pulse">⏱️</span> 
-        Dojo de Velocidade
-      </div>
+        )}
+      />
     </div>
   );
 }

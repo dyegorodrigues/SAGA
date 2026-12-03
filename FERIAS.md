@@ -11,6 +11,10 @@ A Jornada ensina os conceitos com objetos, representações e numerais. No **Tut
 
 No **Jardim**, toque em uma atividade, como **Olhômetro Relâmpago**, para começar do nível 1. No **Dojo do Sensei**, os Templos de Adição e Subtração também levam ao treino com figuras desde o início. Alcançar o nível 3 da mesma habilidade pela prática ou pela Jornada libera o primeiro desafio de fluência correspondente.
 
+Em **Jardim → O Passo Seguinte**, a criança toca num número ou arrasta o sapinho até ele. A pergunta fala o número de partida. No nível 3, a criança escolhe o numeral sem a reta. Em **Somar** e **Subtrair**, as figuras apoiam as primeiras rodadas e dão lugar à conta escrita nos níveis seguintes. No último nível, fica a conta com numerais.
+
+No **Dojo do Sensei**, toque na alternativa para ouvir o número e confirme no ✓. Quando a questão fecha, o Dojo mostra a conta completa e diz o resultado antes de seguir.
+
 Em **Trocar grupos**, a criança muda a posição dos mesmos objetos e resolve a conta. O botão **Contar do maior** parte do grupo maior e soma um objeto do grupo menor a cada toque. O exercício apresenta conjuntos pequenos nos primeiros níveis e inclui somas que passam de dez a partir do nível 3. [IES — contagem a partir de uma parcela na adição inicial](https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/WWC2021006-Math-PG.pdf#page=32)
 
 Nos teclados da prática, toque num numeral para ouvir seu nome e no ✓ verde para responder. Você pode ouvir quantos numerais quiser antes de confirmar. Ao chegar ao nível 3 em contagem, experimente **Montar quantidades**. Nessa atividade, a criança ouve o pedido e monta o conjunto com objetos. Os primeiros níveis mostram as vagas. Os seguintes pedem que ela decida quando parar.

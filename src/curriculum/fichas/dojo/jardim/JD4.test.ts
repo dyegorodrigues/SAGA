@@ -44,6 +44,7 @@ describe("P22.3B — JD4 O Passo Seguinte", () => {
       for (const q of sample(level)) {
         const spec = q.uiProps as { startPos: number };
         expect(q.kind).toBe("numberline");
+        expect(q.audioPrompt).toBe(`Qual número vem depois de ${spec.startPos}?`);
         expect(Number(q.answer)).toBe(spec.startPos + 1);
         expect(Number(q.answer)).toBeLessThanOrEqual(level === 1 ? 5 : 10);
         expect(misconceptionForAnswer(q, q.answer)).toBeUndefined();
@@ -54,13 +55,13 @@ describe("P22.3B — JD4 O Passo Seguinte", () => {
   it("L3 amplia sucessor até 20 sem reta e L4 treina antecessor", () => {
     for (const q of sample(3, 140)) {
       expect(q.kind).toBe("plain");
-      expect(q.prompt.toLowerCase()).toContain("depois");
+      expect(q.prompt).toBe(`Qual número vem depois de ${q.big}?`);
       expect(Number(q.answer)).toBe(Number(q.big) + 1);
       expect(Number(q.answer)).toBeLessThanOrEqual(20);
     }
     for (const q of sample(4, 140)) {
       expect(q.kind).toBe("plain");
-      expect(q.prompt.toLowerCase()).toContain("antes");
+      expect(q.prompt).toBe(`Qual número vem antes de ${q.big}?`);
       expect(Number(q.answer)).toBe(Number(q.big) - 1);
       expect(Number(q.answer)).toBeGreaterThanOrEqual(1);
     }

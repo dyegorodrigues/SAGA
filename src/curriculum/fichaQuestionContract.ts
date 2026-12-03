@@ -33,7 +33,7 @@ type EmojiCollectionProps = {
 
 export type FichaUiProps =
   | EmojiCollectionProps
-  | { start: number; end: number; interactive: true; startPos: number; showJumps: { from: number; to: number }[] }
+  | { start: number; end: number; interactive: true; startPos: number; showJumps: { from: number; to: number }[]; vizinho: true }
   | { n: number; flashDurationMs?: number; moldura: number }
   | { whole: number | "?"; part1: number | "?"; part2: number | "?"; interactivePart?: "whole" | "part1" | "part2" }
   | { sourceCount: number; destCount: number; sourceEmoji: string; destEmoji: string }
@@ -60,7 +60,7 @@ export type FichaUiProps =
   | GrandezaSpec
   | MedidasSpec
   | MolduraSpec
-  | { text: string };
+  | { text: string; vizinho?: true };
 
 interface BalanceItem {
   id: string;

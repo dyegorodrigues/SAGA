@@ -277,12 +277,15 @@ const rotuloDaResposta = (q: Question): string => {
  */
 function medirPorta(q: Question): { naTela: number; vende: boolean } {
   const rotulo = rotuloDaResposta(q);
+  const retaInterativa = q.kind === "numberline" && q.uiProps?.interactive === true;
   const primeiro = render(<GameLoopExerciseRenderer {...casca} q={q} handlePick={vi.fn()} />);
   const indices = [...primeiro.container.querySelectorAll("button")]
     .map((botao, indice) => ({ botao, indice }))
-    .filter(({ botao }) => (botao.textContent ?? "").trim() === rotulo)
+    .filter(({ botao }) => (botao.textContent ?? "").trim() === rotulo
+      || (retaInterativa && botao.getAttribute("aria-label") === `posição ${rotulo}`))
     .map(({ indice }) => indice);
   primeiro.unmount();
+  if (retaInterativa) expect(indices, "A mesma resposta deve aparecer só na marca da reta").toHaveLength(1);
 
   let vende = false;
   for (const indice of indices) {

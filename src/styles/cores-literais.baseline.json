@@ -2,7 +2,6 @@
   "src/App.tsx": 3,
   "src/components/AdminDashboardScreen.tsx": 2,
   "src/components/AlbumScreen.tsx": 5,
-  "src/components/exercises/RapidFire.tsx": 2,
   "src/components/FullscreenScenery.tsx": 36,
   "src/components/GameLoop.tsx": 3,
   "src/components/gameloop/GameLoopExerciseRenderer.tsx": 7,

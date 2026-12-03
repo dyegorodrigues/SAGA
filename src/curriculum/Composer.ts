@@ -16,6 +16,7 @@ import {
   unknownSlotsForLevel,
 } from "./procedimentos/additiveProcedure";
 import { buildNarrative } from "./procedimentos/additiveNarrative";
+import { perguntaDoVizinho } from "./procedimentos/vizinhoProcedure";
 import { buildStoryBarsSpec } from "./procedimentos/storyBarsContract";
 import { evidenciaDeFamilia } from "./procedimentos/familiaIntegradora";
 import { construirTabuadaSpec } from "./procedimentos/tabuadaContract";
@@ -341,7 +342,9 @@ export class Composer {
           interactive: true,
           startPos: current,
           showJumps: [{ from: current, to: next }],
+          vizinho: true,
         };
+        promptOverride = perguntaDoVizinho(current, jump);
         evaluate = ans => Number(ans) === next;
         answer = next;
         big = String(current);
@@ -1101,10 +1104,10 @@ export class Composer {
           const current = randomInt(currentMin, currentMax);
           answer = current + jump;
           big = String(current);
-          uiProps = { text: String(current) };
+          uiProps = { text: String(current), vizinho: true };
           options = numericOptions(Number(answer), start, end);
           evaluate = ans => Number(ans) === answer;
-          promptOverride = jump < 0 ? "Qual número vem antes?" : "Qual número vem depois?";
+          promptOverride = perguntaDoVizinho(current, jump);
         } else if (params.modo === "ordering") {
           const start = params.start ?? 1;
           const end = params.end ?? 10;
@@ -1198,10 +1201,10 @@ export class Composer {
           const current = randomInt(currentMin, currentMax);
           answer = current + jump;
           big = String(current);
-          uiProps = { text: String(current) };
+          uiProps = { text: String(current), vizinho: true };
           options = numericOptions(answer, params.start, params.end);
           evaluate = ans => Number(ans) === answer;
-          promptOverride = jump < 0 ? "Qual número vem antes?" : "Qual número vem depois?";
+          promptOverride = perguntaDoVizinho(current, jump);
         } else if (typeof params.n_min === "number" && typeof params.n_max === "number") {
           answer = randomInt(params.n_min, params.n_max);
           const shown = Array.from({ length: Math.max(1, answer - 1) }, (_, index) => index + 1);
