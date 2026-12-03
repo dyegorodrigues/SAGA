@@ -101,7 +101,19 @@ try {
     await button(`O Passo Seguinte, nível ${nivel} de 5`).tap();
     const reta = page.locator("[data-reta-surface]");
     const sapo = reta.locator("[data-reta-personagem]");
+    let antecessor;
     for (let i = 0; i < 4; i += 1) {
+      if (nivel === 2 && i === 3) {
+        const pergunta = page.getByText(/^Qual número vem antes de (\d+)\?$/);
+        const origem = Number((await pergunta.innerText()).match(/\d+/)[0]);
+        antecessor = origem - 1;
+        assert.equal(await reta.count(), 0);
+        await esperarFala(`Qual número vem antes de ${origem}?`);
+        await button(String(antecessor)).tap();
+        await button(`Confirmar: ${antecessor}`).tap();
+        await avancar(true);
+        break;
+      }
       await sapo.waitFor();
       const partida = Number(await sapo.getAttribute("data-posicao"));
       const resposta = partida + 1;
@@ -132,6 +144,7 @@ try {
         await esperarFala(String(resposta), antesDeConfirmar);
       } else {
         // Os botões de marca atendem teclado. O toque físico vem pela superfície.
+        await reta.scrollIntoViewIfNeeded();
         const box = await marca.boundingBox();
         await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
         await button(new RegExp(`^confirmar: ${resposta}$`, "i")).tap();
@@ -140,6 +153,7 @@ try {
     }
     await button(/Ver Outros Jogos/i).tap();
     await button("Dojo").tap();
+    return antecessor;
   }
 
   await page.goto(url.href);
@@ -151,17 +165,9 @@ try {
   await button("Dojo").tap();
   await button("Jardim").tap();
   await jogarPasso(1);
-  await jogarPasso(2);
-  await button("O Passo Seguinte, nível 3 de 5").tap();
-  const antecessor = page.getByText(/^Qual número vem antes de (\d+)\?$/);
-  const origemSimbolica = Number((await antecessor.innerText()).match(/\d+/)[0]);
-  assert.equal(await page.locator("[data-reta-surface]").count(), 0);
-  await esperarFala(`Qual número vem antes de ${origemSimbolica}?`);
-  await button(String(origemSimbolica - 1)).tap();
-  await button(`Confirmar: ${origemSimbolica - 1}`).tap();
-  await avancar(false);
-  await button("Sair da missão").tap();
-  await button("Dojo").tap();
+  const antecessor = await jogarPasso(2);
+  assert.ok(antecessor >= 1);
+  await button("O Passo Seguinte, degrau 1 de 5").waitFor();
   await button("Olhômetro Relâmpago, nível 1 de 5").scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(output, "01-jardim-iniciante.png") });
   await button("Olhômetro Relâmpago, nível 1 de 5").tap();
@@ -288,7 +294,7 @@ try {
   await writeFile(join(output, "resultado.json"), JSON.stringify({
     viewport, jardim: prog["pratica-olhometro"].maxLvl, templo: prog["pratica-somar"].maxLvl,
     revisao: true, troca: [a, b, a + b], montar: pedido, som: [...new Set(audios)], salvou: true,
-    reta: { encaixeAntesDuranteEDepois: true, antecessor: origemSimbolica - 1 }, resultadoFalado: totalDojo,
+    reta: { encaixeAntesDuranteEDepois: true, antecessor }, resultadoFalado: totalDojo,
   }, null, 2));
   console.log(`Jardim, Templo, troca e reabertura verificados em ${output}`);
 } finally {
