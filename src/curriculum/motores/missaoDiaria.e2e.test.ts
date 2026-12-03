@@ -138,6 +138,19 @@ describe("E2E da missão diária", () => {
     expect(Object.keys(plano).length, "o plano não pode vir vazio").toBeGreaterThan(0);
   });
 
+  it("o Tutor prioriza as primeiras contas quando o pré-requisito da Jornada foi atingido", () => {
+    const tracks = [...F0_TRACKS, ...CURRICULUM.find(m => m.id === "F1")!.tracks];
+    const basico = Object.fromEntries(
+      ["N1.01", "N1.02", "N1.03", "N1.04", "N1.08"].map(id => [id, { lvl: 3, maxLvl: 3 } as Progress]),
+    );
+    basico["GE.01"] = { lvl: 1, tot: 8, ok: 2 } as Progress;
+    expect(planAula(tracks, progOf(basico)).fronteira?.id).toBe("N1.10");
+    basico["N1.10"] = { lvl: 3, maxLvl: 3 } as Progress;
+    expect(planAula(tracks, progOf(basico)).fronteira?.id).toBe("N3.01");
+    basico["N3.01"] = { lvl: 3, maxLvl: 3 } as Progress;
+    expect(planAula(tracks, progOf(basico)).fronteira?.id).toBe("N3.02");
+  });
+
   it("a missão não repete a mesma questão em sequência imediata", () => {
     const kid = criarCrianca("Eva");
     const pMap = estadoNovo(kid).progress[kid.id];

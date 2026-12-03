@@ -48,6 +48,7 @@ export function construirEmojiRowRiscarSpec(
   const restante = total - remover;
   const emojis = ["🎈", "☄️", "🥚", "⭐", "🦕"];
   const emoji = emojis[inteiro(0, emojis.length - 1, sorteio)];
+  const comando = clamped === 1 ? `Risque mais ${remover - 1}` : `Risque ${remover}`;
   const representacao: EmojiRowRiscarRepresentation = clamped <= 2
     ? "x"
     : clamped === 3
@@ -68,12 +69,12 @@ export function construirEmojiRowRiscarSpec(
     preRiscados: clamped === 4,
     tecladoAte: 10,
     enunciado: clamped <= 3
-      ? `Risque ${remover} e diga quantos sobraram.`
+      ? `${comando}. Quantos sobraram?`
       : clamped === 4
         ? "Leia o que saiu e complete a conta."
         : "Resolva:",
     falado: clamped <= 3
-      ? `Risque ${remover}. Quantos sobraram?`
+      ? (clamped === 1 ? "Já risquei um. " : "") + `${comando}. Quantos sobraram?`
       : `${total} menos ${remover}. Quantos sobraram?`,
   };
 }

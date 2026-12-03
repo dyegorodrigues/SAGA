@@ -15,8 +15,8 @@ export const N3_01: FichaCompetencia = {
   faixa: "F1",
   prereqs: ["N1.04", "N1.10"],
 
-  howto: "Guarde o número maior na cabeça e conte só os do outro grupo.",
-  explain: "Junte os dois grupos e conte todos. Comece pelo grupo que tem mais.",
+  howto: "Junte os dois grupos e conte tudo.",
+  explain: "Conte os objetos de um grupo. Depois conte os do outro.",
   distratores: [
     { regra: "repetir uma das parcelas sem juntar os grupos", tag: VisualAdditionMisconception.REPETE_PARCELA },
     { regra: "responder total mais ou menos um", tag: VisualAdditionMisconception.OFF_BY_ONE },
@@ -42,9 +42,9 @@ export const N3_01: FichaCompetencia = {
         // VisualAddition estreia na Jornada aqui: o primeiro contato ensina
         // a gramática grupo ↔ numeral e depois demonstra a ação de juntar.
         tutorial: [
-          { fala: "Este grupo tem sua própria quantidade.", show: { destacarGrupo: "A" } },
-          { fala: "Este é o outro grupo. Cada número fica junto do grupo que representa.", show: { destacarGrupo: "B" } },
-          { fala: "Agora os dois grupos se juntam e viram um total.", show: { fundirGrupos: true } },
+          { fala: "Veja este grupo.", ms: 950, show: { destacarGrupo: "A" } },
+          { fala: "Agora, veja o outro grupo.", ms: 1200, show: { destacarGrupo: "B" } },
+          { fala: "Junte os dois grupos.", ms: 1100, show: { fundirGrupos: true } },
         ],
       },
       dominio: { acertos: 3, de: 3, sessoes: 2 },

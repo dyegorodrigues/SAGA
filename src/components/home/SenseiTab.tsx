@@ -45,6 +45,7 @@ import { isTrackUnlocked, UnlockStatus } from "../../curriculum/motores/unlockEn
  */
 
 interface Props {
+  praticas?: React.ReactNode;
   kid: Kid;
   prog: Record<string, any>;
   aulaPlan: AulaPlan;
@@ -116,7 +117,7 @@ function VerMais({ aberto, onClick, tom }: { aberto: boolean; onClick: () => voi
   );
 }
 
-export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, mixedAvailable, onMatricula, onAula, onSenseiDojo, onTrack, onMixed, setActiveShellTab, tracks, unlockStatus }: Props) {
+export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, mixedAvailable, onMatricula, onAula, onSenseiDojo, onTrack, onMixed, setActiveShellTab, tracks, unlockStatus, praticas }: Props) {
   const [expandedLesson, setExpandedLesson] = useState(true);
   const [expandedDojo, setExpandedDojo] = useState(true);
   const [expandedRescue, setExpandedRescue] = useState(true);
@@ -129,7 +130,7 @@ export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, 
   const gardenPrincipal = senseiEntry.kind === "garden" ? senseiEntry.prescription : null;
   const interventionPrincipal = !!rescuePrincipal || !!gardenPrincipal;
 
-  const temProgresso = Object.keys(prog).some(id => id !== "matricula");
+  const temProgresso = Object.keys(prog).some(id => id !== "matricula" && !id.startsWith("pratica-"));
   return (
     <div className="animate-[mkPop_0.25s_ease-out_1] pb-6">
       <div className="mb-6 mt-2 pl-1">
@@ -267,6 +268,7 @@ export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, 
         </div>
       )}
 
+      {praticas}
       {/* O DOJÔ — treino rápido; prescrição e porta livre continuam distintas */}
       <div className="mb-6 bg-white p-5 rounded-3xl shadow-sm border-2 border-slate-200">
         <div className="flex items-center justify-between mb-1 pl-1">

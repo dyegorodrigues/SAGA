@@ -20,10 +20,10 @@ const dominio = {
 };
 
 const coreografiaJD5 = [
-  { fala: "Olha bem: um, dois, tres.", show: { contarUmAUm: 3 } },
-  { fala: "Tres!", show: { destacarTodos: true } },
-  { fala: "Vou esconder um...", show: { taparN: 1 } },
-  { fala: "Quantos escondi?", show: { pulsarTampa: true } },
+  { fala: "Um, dois, três.", ms: 1800, show: { flash: { tenframe: 3 }, contarUmAUm: 3 } },
+  { fala: "São três fichas.", ms: 1200, show: { flash: { tenframe: 3 }, destacarTodos: true } },
+  { fala: "Vou esconder uma.", ms: 1200, show: { flash: { tenframe: 3 }, taparN: 1 } },
+  { fala: "Veja a tampa. Uma ficou escondida.", ms: 1800, show: { flash: { tenframe: 3 }, pulsarTampa: true } },
 ];
 
 const coreografiaBond = [

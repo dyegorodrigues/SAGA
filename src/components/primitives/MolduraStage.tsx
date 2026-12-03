@@ -54,6 +54,7 @@ interface Props {
   falar?: (texto: string) => void;
   /** Prende a fase — a sonda mede um estado por vez. */
   fase?: FaseDaMoldura;
+  pausada?: boolean;
   /** O passo da micro-aula (§8). */
   mostrar?: {
     destacarFileira?: 1 | 2;
@@ -71,7 +72,7 @@ interface Props {
   } | null;
 }
 
-export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, mostrar }: Props) {
+export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, pausada, mostrar }: Props) {
   const [faseInterna, setFaseInterna] = React.useState<FaseDaMoldura>(
     spec.modo === "faltam" ? "preparando" : "mostrando",
   );
@@ -98,7 +99,7 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
   React.useEffect(() => {
     relogios.current.forEach(window.clearTimeout);
     relogios.current = [];
-    if (faseFixa || emAula) return;
+    if (faseFixa || emAula || pausada) return;
 
     const agenda = (fn: () => void, ms: number) => {
       relogios.current.push(window.setTimeout(fn, ms));
@@ -130,9 +131,8 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
 
     return () => relogios.current.forEach(window.clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spec, faseFixa, emAula]);
+  }, [spec, faseFixa, emAula, pausada]);
 
-  /** Reabre a cena pelo mesmo tempo da primeira exibição, e tampa de novo. */
   /**
    * ⚠️ A pergunta volta ao ar quando passa a ser respondível.
    *
@@ -145,18 +145,26 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
   const jaPerguntou = React.useRef(false);
   React.useEffect(() => { jaPerguntou.current = false; }, [spec]);
   React.useEffect(() => {
-    if (emAula || escolha !== null || fase !== "perguntando") return;
+    if (emAula || pausada || escolha !== null || fase !== "perguntando") return;
     if (jaPerguntou.current) return;
     jaPerguntou.current = true;
     if (spec.enunciado) falar?.(spec.enunciado);
-  }, [fase, emAula, escolha, spec, falar]);
+  }, [fase, emAula, pausada, escolha, spec, falar]);
 
   function verDeNovo() {
-    if (disabled || escolha !== null || emAula || faseFixa) return;
+    if (disabled || escolha !== null || emAula || pausada || faseFixa) return;
     setEspiadas(n => n + 1);
+    jaPerguntou.current = false;
     setFaseInterna("mostrando");
-    relogios.current.push(window.setTimeout(() => setFaseInterna("tampando"), 1600));
-    relogios.current.push(window.setTimeout(() => setFaseInterna("perguntando"), 1600 + TAMPA_MS + 300));
+    const agenda = (fase: FaseDaMoldura, ms: number) => {
+      relogios.current.push(window.setTimeout(() => setFaseInterna(fase), ms));
+    };
+    const duracao = spec.flashMs ?? 1600;
+    // A repetição preserva a última imagem que a criança precisa recordar.
+    if (spec.modo === "faltam") agenda("vazio", duracao);
+    if (spec.modo === "escondidos") agenda("tampando", duracao);
+    const transicao = spec.modo === "faltam" ? VAZIO_DEPOIS_MS : spec.modo === "escondidos" ? TAMPA_MS + 300 : 0;
+    agenda("perguntando", duracao + transicao);
   }
 
   function escolher(valor: number) {
@@ -197,11 +205,8 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
    * responde a pergunta. Mantê-la fechada no erro esconde exatamente a
    * informação que o erro pediu.
    */
-  const escondendo = spec.modo === "escondidos"
+  const escondendo = !emAula && !pausada && spec.modo === "escondidos"
     && (fase === "tampando" || fase === "perguntando");
-  const tapadas = escondendo || (emAula && mostrar?.taparN)
-    ? spec.ocupadas.slice(-(mostrar?.taparN ?? spec.escondidas ?? 0))
-    : [];
   // §4, fecho: "os dois subgrupos separados por cor — os que ficaram e os que
   // sumiram". Só na revelação; antes disso não há o que separar.
   const revelados = spec.modo === "escondidos" && fase === "revelando"
@@ -237,12 +242,19 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
     && typeof mostrar?.flash?.tenframe === "number"
     ? mostrar.flash.tenframe
     : null;
+  const ocupadas = relanceDaAula === null
+    ? spec.ocupadas
+    : Array.from({ length: Math.min(spec.casas, relanceDaAula) }, (_, casa) => casa);
+  const qtdTapadas = emAula
+    ? mostrar?.taparN ?? (mostrar?.pulsarTampa ? 1 : 0)
+    : escondendo ? spec.escondidas ?? 0 : 0;
+  const tapadas = qtdTapadas > 0 ? ocupadas.slice(-qtdTapadas) : [];
 
   const acesasPelaAula = emAula
     ? (mostrar?.destacarTodos === true
-      ? spec.ocupadas
+      ? ocupadas
       : typeof mostrar?.contarUmAUm === "number"
-        ? spec.ocupadas.slice(0, mostrar.contarUmAUm)
+        ? ocupadas.slice(0, mostrar.contarUmAUm)
         : [])
     : [];
 
@@ -262,12 +274,14 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
    * moldura some)"*. Onde não houve flash (F02 níveis 3 e 5), a moldura fica —
    * ali a criança olha e responde, e esconder seria inventar outra ficha.
    */
-  const areaVazia = fase === "perguntando" && (spec.modo === "faltam" || spec.flashMs !== null);
+  // A fase do exercício fica suspensa enquanto a aulinha ocupa o mesmo palco.
+  const emExercicio = !emAula && !pausada;
+  const areaVazia = emExercicio && fase === "perguntando" && (spec.modo === "faltam" || spec.flashMs !== null);
 
   return (
     <PalcoEscalado>
     <div className="flex flex-col items-center gap-3 select-none" style={{ width: LARGURA_DE_PROJETO }}>
-      {fase === "regressiva" ? (
+      {emExercicio && fase === "regressiva" ? (
         <Regressiva />
       ) : areaVazia ? (
         <AreaSumida />
@@ -278,9 +292,7 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
             // O relance da aula manda quantas fichas aparecem: a coreografia
             // da N1.11 diz `flash: { tenframe: 8 }`, e são oito que a criança
             // tem de ver para "faltavam dois" fazer sentido.
-            ocupadas: relanceDaAula !== null
-              ? spec.ocupadas.slice(0, relanceDaAula)
-              : spec.ocupadas,
+            ocupadas,
             tapadas,
             revelados,
             // §6.34: o enunciado da F02 nomeia estrelas, ovos ou medalhas, e a
@@ -292,7 +304,7 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
             // moldura. Só no modo `contar` — nas outras duas o número da
             // resposta não é o que está desenhado.
             numeralDoFecho: emAula && mostrar?.destacarTodos === true
-              ? spec.ocupadas.length
+              ? ocupadas.length
               : fase === "revelando" && spec.modo === "contar" ? spec.resposta : null,
             acesas: acesasPelaAula,
             // Os ordinais são do CONTAR; o numeral grande é do TODO. Os dois
@@ -339,7 +351,7 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
       {/* Ver de novo vem ANTES das alternativas: quem não viu precisa achá-lo
           antes de chutar, e não depois. A fase presa pela sonda não tira o
           botão da tela; quem não pode reexibir é o `verDeNovo`. */}
-      {fase === "perguntando" && escolha === null && !disabled && !emAula && (
+      {fase === "perguntando" && escolha === null && !disabled && emExercicio && (
         <button
           type="button"
           onClick={verDeNovo}
@@ -353,7 +365,7 @@ export function MolduraStage({ spec, onAnswer, disabled, falar, fase: faseFixa, 
       )}
 
       <div role="group" aria-label="Números" className="flex flex-wrap justify-center gap-3" style={{ minHeight: 64 }}>
-        {(fase === "perguntando" || fase === "revelando") && spec.alternativas.map(v => {
+        {emExercicio && (fase === "perguntando" || fase === "revelando") && spec.alternativas.map(v => {
           const certa = v === spec.resposta;
           const marcada = escolha === v;
           return (

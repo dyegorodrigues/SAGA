@@ -93,7 +93,7 @@ beforeEach(() => {
   (window as unknown as { speechSynthesis: unknown }).speechSynthesis = {
     speak: (u: { text: string }) => { eventos.push({ tipo: "sintetizador", texto: u.text }); },
     cancel: () => { eventos.push({ tipo: "cancelar" }); },
-    getVoices: () => [],
+    getVoices: () => [{ lang: "pt-BR" }],
   };
   (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance =
     class {
@@ -109,6 +109,16 @@ afterEach(() => { vi.useRealTimers(); vi.doUnmock("../audio/vozNativa"); });
 const NARRACAO = "Qual moeda vale 5 centavos? ... Comece pela moeda de maior valor.";
 
 describe("uma voz de cada vez", () => {
+  it("cala a voz de outro idioma e libera a interação", async () => {
+    vi.spyOn(window.speechSynthesis, "getVoices").mockReturnValue([{ lang: "en-US" } as SpeechSynthesisVoice]);
+    const { AudioPlayer } = await import("./AudioPlayer");
+    const fim = vi.fn();
+
+    AudioPlayer.speak("Quantos objetos ficaram?", fim);
+
+    expect(eventos.filter(e => e.tipo === "sintetizador")).toHaveLength(0);
+    expect(fim).toHaveBeenCalledOnce();
+  });
   it("⚠️ o arquivo cala o sintetizador na emenda da narração", async () => {
     const { AudioPlayer } = await import("./AudioPlayer");
 

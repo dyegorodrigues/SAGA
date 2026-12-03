@@ -31,7 +31,7 @@ export interface AnswerProgressResult {
 }
 
 export interface ProgressionMode {
-  kind: "journey" | "rescue";
+  kind: "journey" | "rescue" | "practice";
   requiredLevel?: number;
 }
 
@@ -140,7 +140,10 @@ export function applyJourneyAnswer(
   if (right) {
     progress.ok += 1;
     progress.maxLvl = Math.max(progress.maxLvl || 1, progress.lvl);
-    progress.streak += 1;
+    // No treino livre, ver a demonstração ou corrigir um erro vale prática.
+    // A dificuldade só sobe depois de uma sequência que a criança fez sozinha.
+    const praticaComApoio = mode.kind === "practice" && (normalizedAttempt?.helpUsed || normalizedAttempt?.recoveredAfterError);
+    progress.streak = praticaComApoio ? 0 : progress.streak + 1;
     progress.bad = 0;
 
     const streakToLevel = mode.kind === "rescue" ? 2 : 3;
@@ -179,11 +182,11 @@ export function applyJourneyAnswer(
       transition = null;
     }
 
-    if (!progress.dom && mastery.crownedBy === "multidimensional") {
+    if (mode.kind !== "practice" && !progress.dom && mastery.crownedBy === "multidimensional") {
       progress.dom = true;
       transition = { type: "multidimensional-crown" };
     }
-  } else if (progress.streak >= 3 && progress.lvl === 5 && !progress.dom) {
+  } else if (mode.kind !== "practice" && progress.streak >= 3 && progress.lvl === 5 && !progress.dom) {
     progress.dom = true;
     progress.masteryEvidence = legacyMasteryEvidence();
     transition = { type: "legacy-crown" };

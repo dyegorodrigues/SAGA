@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import axe from "axe-core";
 import { MolduraStage } from "./MolduraStage";
 import { Composer } from "../../curriculum/Composer";
@@ -125,6 +125,59 @@ describe("MolduraStage — o palco das três fichas da moldura de dez", () => {
     // §4: "três pulsos suaves: 3... 2... 1 (só visual)".
     const { container } = render(<MolduraStage spec={spec(N1_11, 1)} fase="regressiva" />);
     expect(container.textContent ?? "").not.toMatch(/[0-9]/);
+  });
+
+  it.each(["regressiva", "perguntando"] as const)(
+    "a aula mostra suas próprias oito fichas mesmo com o exercício em %s",
+    (fase) => {
+      const s = { ...spec(N1_11, 1), casas: 10, ocupadas: [0, 1, 2] };
+      const falar = vi.fn();
+      const { container, getByRole, rerender } = render(
+        <MolduraStage spec={s} fase={fase} falar={falar} mostrar={{ moldura: { vazia: true } }} />);
+      expect(getByRole("group", { name: "a moldura vazia" })).toBeTruthy();
+      rerender(<MolduraStage spec={s} fase={fase} falar={falar} mostrar={{ flash: { tenframe: 8 } }} />);
+      expect(getByRole("group", { name: "moldura com 8 de 10" })).toBeTruthy();
+      rerender(
+        <MolduraStage spec={s} fase={fase} falar={falar}
+          mostrar={{ flash: { tenframe: 8 }, preencherFaltantes: 2 }} />,
+      );
+      const completadas = [...casas(container)].filter(casa =>
+        casa.querySelector('[style*="background-color: rgb(22, 163, 74)"]'));
+      expect(completadas).toHaveLength(2);
+      expect(botoes(container)).toHaveLength(0);
+      expect(falar).not.toHaveBeenCalled();
+    },
+  );
+
+  it("na aula de esconder, a tampa cobre uma das três fichas do exemplo", () => {
+    const s = { ...spec(N1_10, 1), ocupadas: [0, 1, 2, 3, 4], escondidas: 2 };
+    const { getByRole, queryByRole, rerender } = render(
+      <MolduraStage spec={s} fase="perguntando" mostrar={{ flash: { tenframe: 3 }, contarUmAUm: 3 }} />,
+    );
+    expect(getByRole("group", { name: /^moldura com 3 de/ })).toBeTruthy();
+    expect(queryByRole("img", { name: "a tampa" })).toBeNull();
+    rerender(<MolduraStage spec={s} fase="perguntando" mostrar={{ flash: { tenframe: 3 }, pulsarTampa: true }} />);
+    expect(getByRole("img", { name: "a tampa" })).toBeTruthy();
+  });
+
+  it("mostra a moldura vazia no fim da repetição e torna a ler a pergunta", () => {
+    vi.useFakeTimers();
+    try {
+      const s = spec(N1_11, 1);
+      const falar = vi.fn();
+      const { getByRole, queryByRole, unmount } = render(<MolduraStage spec={s} falar={falar} />);
+      act(() => vi.advanceTimersByTime(1800 + s.flashMs!));
+      expect(falar).toHaveBeenCalledTimes(1);
+      fireEvent.click(getByRole("button", { name: "Ver de novo" }));
+      act(() => vi.advanceTimersByTime(s.flashMs!));
+      expect(getByRole("group", { name: "a moldura vazia" })).toBeTruthy();
+      expect(queryByRole("button", { name: "Ver de novo" })).toBeNull();
+      act(() => vi.advanceTimersByTime(300));
+      expect(falar).toHaveBeenNthCalledWith(2, s.enunciado);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("⚠️ durante o flash NÃO existe alternativa nenhuma na tela", () => {

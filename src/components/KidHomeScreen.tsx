@@ -10,6 +10,7 @@ import { JourneyTab } from "./home/JourneyTab";
 import { DojoTab } from "./home/DojoTab";
 import { OficinaTab } from "./home/OficinaTab";
 import { PerfilTab } from "./home/PerfilTab";
+import { PraticasIniciais } from "./home/PraticasIniciais";
 import { LevelPickerModal } from "./home/LevelPickerModal";
 import { WardrobeModal } from "./home/WardrobeModal";
 
@@ -138,7 +139,7 @@ export function KidHomeScreen({
    */
 
   return (
-    <div className="mk-pop h-screen max-h-screen flex flex-col bg-slate-50 overflow-hidden">
+    <div className="mk-pop flex h-[100dvh] flex-col overflow-hidden bg-slate-50">
       {/* HEADER GLOBALS (Coin & Name) */}
       <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-2.5 bg-white border-b-2 border-slate-100 shrink-0">
         <div className="flex-1 text-left px-1">
@@ -181,12 +182,15 @@ export function KidHomeScreen({
             mixedAvailable={mixedAvailable}
             onMatricula={onMatricula} onAula={startSenseiMission} onSenseiDojo={startSenseiDojoMission}
             onTrack={setPickerTrack} onMixed={onMixed} setActiveShellTab={(t: any) => setActiveShellTab(t)}
+            praticas={<PraticasIniciais prog={prog} onStart={onTrackLvl} />}
           />
         )}
         {activeShellTab === "jornada" && (
           <JourneyTab kid={kid} prog={prog} tracks={tracks} unlockStatus={unlockStatus} onTrack={setPickerTrack} />
         )}
         {activeShellTab === "dojo" && (
+          <>
+          <PraticasIniciais prog={prog} onStart={onTrackLvl} />
           <DojoTab
             prog={prog}
             dojoTracks={kidDojoTracks}
@@ -195,6 +199,7 @@ export function KidHomeScreen({
             onMixed={onMixed}
             onOpenPicker={setPickerTrack}
           />
+          </>
         )}
         {activeShellTab === "oficina" && (
           <OficinaTab aulaPlan={aulaPlan} onTrack={onRescue} />

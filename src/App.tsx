@@ -40,6 +40,7 @@ import { senseiDojoTempleById, senseiDojoTrack } from "./curriculum/motores/sens
 import type { SenseiDojoSessionSource } from "./curriculum/motores/senseiDojoPolicy";
 const dojoTracks = [dojo_add, dojo_sub, dojo_mul, dojo_div];
 import { buildDojoTrack } from "./utils/dojoMode";
+import { praticaInicial } from "./curriculum/motores/praticaInicial";
 import { buildAulaTrack } from "./curriculum/motores/composer";
 import { buildMatriculaTrack, seedFromResults } from "./utils/matricula";
 import { saveStateToCloud, loadStateFromCloud, getCurrentUserEmail, logoutUser, auth } from "./lib/firebase";
@@ -690,6 +691,7 @@ export default function App() {
       {/* Visual Screen Router Transitions using framer-motion */}
       <motion.div
         key={screen.name + (screen.kid || "") + (screen.track || "") + (screen.lvl || "")}
+        className={screen.name === "game" ? "min-h-0 flex-1 overflow-hidden" : undefined}
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35, ease: "easeOut" }}
@@ -786,7 +788,8 @@ export default function App() {
           const prescribedDojoTemple = screen.dojoSource === "prescribed"
             ? senseiDojoTempleById(screen.track)
             : undefined;
-          const gameTrack = jardimConfig
+          const pratica = praticaInicial(screen.track);
+          const gameTrack = pratica ?? (jardimConfig
             ? jardimTrack(jardimConfig)
             : prescribedDojoTemple
             ? senseiDojoTrack(prescribedDojoTemple, "prescribed")
@@ -809,7 +812,7 @@ export default function App() {
                     return getTracksForKid(kidObj)[0];
                   }
                   return found;
-                })();
+                })());
           const activeTrack = screen.rescue
             ? { ...gameTrack, totalQ: screen.rescue.questionBudget }
             : gameTrack;
@@ -826,7 +829,7 @@ export default function App() {
                     : getProg(screen.kid!, screen.track!)}
               exactLvl={!!jardimState || !!screen.rescue || !!screen.lvl || !!screen.dojoSource || screen.track === "aula" || screen.track === "matricula"} // sequências puras: sem banco/aquecimento por cima
               rescue={jardimState ? undefined : screen.rescue}
-              progressionMode={jardimState ? "garden" : "journey"}
+              progressionMode={pratica ? "practice" : jardimState ? "garden" : "journey"}
               gardenState={jardimState || undefined}
               sound={sound}
               onToggleSound={toggleSound}

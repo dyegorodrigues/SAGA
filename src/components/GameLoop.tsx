@@ -8,7 +8,7 @@ import { tentativaJardimDoTerminal, type JardimMissionSummary } from "../curricu
 import { auth, logTelemetryToCloud } from "../lib/firebase";
 import { missionCoins, perfectMissionXpBonus, rewardForTerminalAnswer } from "../lib/rewardPolicy";
 import {
-  C, FONT, BODY, Mascote, StarChip, ProgressBar, SoundBtn, Burst, sfx, speak, stopSpeak, pickVoice, applyTheme, pickPraise, PRAISE, OOPS, THEMES,
+  C, FONT, BODY, Mascote, StarChip, ProgressBar, SoundBtn, Burst, sfx, speak, stopSpeak, pickVoice, applyTheme,
 } from "./Mascot";
 import { hasTutorial, tutorialSteps, hasAulinha, aulaSeen, markAulaSeen } from "../utils/tutorials";
 import { GameLoopExerciseRenderer } from "./gameloop/GameLoopExerciseRenderer";
@@ -44,7 +44,7 @@ interface GameProps {
   exactLvl?: boolean;
   rescue?: { requiredLevel: number; questionBudget: number };
   /** Jornada é o default; Jardim compartilha a casca, nunca o motor conceitual. */
-  progressionMode?: "journey" | "garden";
+  progressionMode?: "journey" | "garden" | "practice";
   gardenState?: JardimTrackState;
   onGardenRound?: (result: JardimRoundResult, summary: JardimMissionSummary) => void;
 }
@@ -77,7 +77,10 @@ const qSpeech = (q: Question, withHowto = true) => {
   // sayTarget = o som-alvo falado mas nunca escrito (não entrega a resposta na tela)
   const alvo = q.sayTarget ? " ... " + q.sayTarget : "";
   // howto = instrução de COMO fazer; falada só na 1ª questão (evita repetição robótica)
-  return base + alvo + (withHowto && q.howto ? " ... " + q.howto : "");
+  // Estas fichas já dizem o gesto junto com a pergunta. Concatenar outra
+  // instrução repetia a mesma ação e impedia usar a gravação curta.
+  const enunciadoCompleto = q.kind === "touchcount" || q.kind === "visual-addition-f13" || q.kind === "emojirow-riscar-f15";
+  return base + alvo + (withHowto && !enunciadoCompleto && q.howto ? " ... " + q.howto : "");
 };
 
 function sanitizeQ(q: Question) {
@@ -107,6 +110,12 @@ function drawQuestion(track: Track, p: Progress, lvlOverride?: number, pure = fa
   return track.gen(lvlOverride ?? p.lvl);
 }
 
+function praticaSignature(q: Question): string {
+  if (q.kind === "visual-addition-f13") return `${q.uiProps?.a}+${q.uiProps?.b}`;
+  if (q.kind === "emojirow-riscar-f15") return `${q.uiProps?.total}-${q.uiProps?.remover}`;
+  return qSig(q);
+}
+
 
 /* O tamanho da missão mora fora daqui porque não é decisão de UI: ele decide o
    que a coroa consegue observar, e quem audita essa invariante não pode ser
@@ -133,6 +142,7 @@ export function GameLoop({
   onGardenRound,
 }: GameProps) {
   const gardenMode = progressionMode === "garden";
+  const practiceMode = progressionMode === "practice";
   const [idx, setIdx] = useState(0);
   const [t0, setT0] = useState(() => Date.now());
   const [prog, setProg] = useState<Progress>(() => ({ ...prog0 }));
@@ -243,13 +253,18 @@ export function GameLoop({
   };
   // decidida UMA vez na montagem: a 1ª questão da missão ganha aula automática se a
   // criança nunca viu a aulinha deste kind (depois disso, só botão/algoritmo)
-  const [autoAula, setAutoAula] = useState(() => hasAulinha(q) && !aulaSeen(kid.id, q.kind));
+  const palcoNarraPergunta = q.kind === "moldura" || q.kind === "fileira";
+  const chaveDaAula = palcoNarraPergunta ? `${q.kind}:${q.uiProps?.modo ?? ""}` : q.kind;
+  const [autoAula, setAutoAula] = useState(() => hasAulinha(q) && !aulaSeen(kid.id, chaveDaAula));
+  // Entre o início da questão e o primeiro passo, a demonstração já é dona
+  // do palco. Nesse intervalo, os relógios e os toques da questão aguardam.
+  const demonstrando = autoAula || guidedNarr !== null || guidedIdx !== null;
   const [promptDone, setPromptDone] = useState(!sound);
   const [audioChoicePromptVisible, setAudioChoicePromptVisible] = useState(false);
 
   // Update autoAula state on question change
   useEffect(() => {
-    setAutoAula(idx === 0 ? (hasAulinha(q) && !aulaSeen(kid.id, q.kind)) : false);
+    setAutoAula(idx === 0 && hasAulinha(q) && !aulaSeen(kid.id, chaveDaAula));
     setPromptDone(!sound);
   }, [q, idx, kid.id]);
 
@@ -341,13 +356,14 @@ export function GameLoop({
     const f = aulaEndRef.current;
     aulaEndRef.current = null;
     if (f) f();
+    else setPromptDone(true);
   };
 
   const playAulinha = (isAuto: boolean = false) => {
     if (status) return;
     helpUsedRef.current = true;
     setAulaSuggest(false);
-    markAulaSeen(kid.id, q.kind);
+    markAulaSeen(kid.id, chaveDaAula);
     if (q.kind === "count") startGuidedCount(isAuto);
     else if (q.kind === "sum") startGuidedSum(isAuto);
     else if (q.kind === "subvis") startGuidedSubvis(isAuto);
@@ -355,35 +371,27 @@ export function GameLoop({
     else startGuidedTutorial(isAuto);
   };
 
-  // 1ª visita ao kind: a aulinha toca SOZINHA (cena montada primeiro) e o enunciado
-  // é falado DEPOIS dela — nunca antes (senão a aula cortaria a fala no meio)
+  // A primeira demonstração toma a vez da cena. Ao liberar a questão,
+  // só o dono do enunciado fala: a moldura e a fileira aguardam as alternativas.
   useEffect(() => {
     if (!autoAula) return;
+    aulaEndRef.current = () => setAutoAula(false);
     const t = setTimeout(() => {
-      const q0 = qRef.current;
-      aulaEndRef.current = () => {
-        // só fala o enunciado se ainda estamos na MESMA questão, sem resposta dada
-        if (sound && qRef.current === q0 && !advanceRef.current) {
-          setTimeout(() => {
-            let timer: any = setTimeout(() => setPromptDone(true), 2500);
-            speak(qSpeech(q0, true), {
-              ...(q0.lang ? { lang: q0.lang } : {}),
-              onEnd: () => {
-                if (timer) clearTimeout(timer);
-                setPromptDone(true);
-              }
-            });
-            lastSpokenPromptRef.current = qSpeech(q0, false);
-            lastSpokenKindRef.current = q0.kind;
-          }, 350);
-        } else {
-          setPromptDone(true);
-        }
-      };
       playAulinha(true);
-    }, 800);
+    }, 120);
     return () => clearTimeout(t);
-  }, [autoAula]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [autoAula, q]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const tentarAgora = () => {
+    // Uma demonstração interrompida ainda conta como apoio nesta questão.
+    // A próxima questão começa com seu próprio enunciado e evidência.
+    stopAulaTimers();
+    stopSpeak();
+    setGuidedIdx(null);
+    setGuidedNarr(null);
+    setTutShow(null);
+    fireAulaEnd();
+  };
 
   // gancho de verificação (?e2e=1): expõe a questão atual pro harness dirigir os
   // cliques (respostas certas/erradas de propósito). Inócuo em produção.
@@ -438,7 +446,7 @@ export function GameLoop({
   useEffect(() => {
     // journey narra sozinho; na 1ª visita com aulinha automática, a AULA vem primeiro
     // e o enunciado é falado ao fim dela (ver efeito da aulinha)
-    if (sound && !done && !status && q.kind !== "journey" && q.kind !== "audiochoice" && !autoAula) {
+    if (sound && !done && !status && q.kind !== "journey" && q.kind !== "audiochoice" && !palcoNarraPergunta && !autoAula) {
       const isFirstQ = idx === 0;
       const isNewKind = lastSpokenKindRef.current !== q.kind;
       const spokenPrompt = qSpeech(q, false);
@@ -452,25 +460,24 @@ export function GameLoop({
         lastSpokenPromptRef.current = spokenPrompt;
         lastSpokenKindRef.current = q.kind;
 
-        let timer: any = null;
-        timer = setTimeout(() => {
-          setPromptDone(true);
-        }, 2500);
+        let ativa = true;
+        const timer = setTimeout(() => setPromptDone(true), 2500);
 
         speak(qSpeech(q, isFirstQ), {
           ...(q.lang ? { lang: q.lang } : {}),
           onEnd: () => {
-            if (timer) clearTimeout(timer);
-            setPromptDone(true);
+            clearTimeout(timer);
+            if (ativa) setPromptDone(true);
           }
         });
+        return () => { ativa = false; clearTimeout(timer); };
       } else {
         // Para questões subsequentes do MESMO tipo E com a MESMA pergunta:
         // Evita voz robótica repetitiva. A criança visualiza a questão diretamente e pode clicar no Mascote para ouvir se quiser.
         lastSpokenKindRef.current = q.kind;
         setPromptDone(true);
       }
-    } else if (!sound) {
+    } else if (!sound || palcoNarraPergunta) {
       setPromptDone(true);
     }
   }, [q, idx, sound, done, status, autoAula]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -495,7 +502,6 @@ export function GameLoop({
   useEffect(() => {
     if (sound && done) {
       sfx.fanfare();
-      speak(`Parabéns! Missão completa! Você ganhou ${stars} estrelas e ${coinsEarned} moedinhas!`);
     }
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -505,7 +511,7 @@ export function GameLoop({
 
   const handlePick = (val: any, forcedRight?: boolean, answerMeta?: AnswerMeta) => {
     if (val === "__timeout__") setIsTimeout(true);
-    if (status || answeredRef.current) return;
+    if (status || answeredRef.current || demonstrando) return;
 
     // forcedRight: usado por interações que decidem o acerto por conta própria (ex.: `order`)
     const right = forcedRight !== undefined ? forcedRight : val === q.answer;
@@ -602,7 +608,7 @@ export function GameLoop({
         isReview: q.review === true,
         practiceDay: new Date().toISOString().slice(0, 10),
         previousPracticeDay: prog.lastDay,
-      }, rescue ? { kind: "rescue", requiredLevel: rescue.requiredLevel } : undefined);
+      }, practiceMode ? { kind: "practice" } : rescue ? { kind: "rescue", requiredLevel: rescue.requiredLevel } : undefined);
       p = progressResult.progress;
       diagnostics.misconceptionTags.forEach(tag => trackMisconception(p, tag));
       currentToast = progressResult.transition?.type === "level-up"
@@ -754,21 +760,9 @@ export function GameLoop({
       if (currentToast && currentToast.startsWith("Subiu")) sfx.level();
     }
 
-    const activeTheme = THEMES[kid.theme] || THEMES.classico;
-    const praises = activeTheme.praise || PRAISE;
-    // Ao ACERTAR: elogio CURTO e rápido (fluidez — a criança que sabe não espera).
-    // O elogio TEMÁTICO (divertido/longo) é RARO de propósito: só no 1º acerto da
-    // missão (auditoria do Zeus: elogio maluco toda hora cansa e vira ruído).
-    // Ao ERRAR: o momento de ensino — mostra/fala o PORQUÊ (explain).
-    // Sem emoji do sistema: o estouro de confete, o som e a estrela desenhada já
-// festejam. O emoji só acrescentava um desenho diferente em cada aparelho.
-const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
-    const firstOkOfMission = right && ok === 0;
-    const baseFb = feedbackAutoral ? "" : right
-      ? (firstOkOfMission ? praises[Math.floor(Math.random() * praises.length)] : SHORT_OK[Math.floor(Math.random() * SHORT_OK.length)])
-      : OOPS[Math.floor(Math.random() * OOPS.length)];
-    const showExplain = !feedbackAutoral && !!q.explain && !right;
-    const fb = showExplain ? `${baseFb} ${q.explain}` : baseFb;
+    // O acerto já tem cor, texto e som breve; falar de mascote atrasava a próxima questão.
+    // No erro, a única fala adicional é a explicação matemática.
+    const fb = right ? "Acertou!" : (q.explain || "Tente de novo.");
 
     setProg(p);
     setStatus(right ? "right" : "wrong");
@@ -783,6 +777,7 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
     const doTransition = () => {
       if (transitioned) return; // não roda duas vezes (voz terminou E/OU criança pulou)
       transitioned = true;
+      stopSpeak();
       advanceRef.current = null;
       setGuidedIdx(null);
       if (isLast) {
@@ -799,7 +794,16 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
           : exactLvl
             ? p.lvl
             : nextIdx < WARMUP_QUESTIONS ? warmupLvl(p.lvl) : p.lvl;
-        setQ(drawQuestion(track, p, nextLevel, gardenMode || exactLvl));
+        let next = drawQuestion(track, p, nextLevel, gardenMode || exactLvl);
+        if (practiceMode) {
+          const anterior = praticaSignature(q);
+          // Alguns degraus têm poucas combinações. Sorteie de novo sem
+          // travar a sessão caso todas as cenas sejam equivalentes.
+          for (let i = 0; i < 6 && praticaSignature(next) === anterior; i += 1) {
+            next = drawQuestion(track, p, nextLevel, true);
+          }
+        }
+        setQ(next);
         setStatus(null);
         setSel(null);
         setIsTimeout(false);
@@ -811,17 +815,10 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
     // A criança pode PULAR a qualquer momento clicando no botão 'Avançar' ou tocando na tela
     advanceRef.current = doTransition;
 
-    if (sound && !feedbackAutoral) {
-      speak(fb, {
-        pitch: right ? 1.3 : 1.05,
-      });
-      if (val !== "__timeout__") {
-        setTimeout(() => { if (advanceRef.current === doTransition) doTransition(); }, 10000);
-      }
-    } else if (val !== "__timeout__") {
-      // F05 §4 fecha a associação som-símbolo em 1,5s; os demais mantêm a
-      // janela de segurança histórica de 10s.
-      const espera = feedbackAutoral ? authorialFeedbackHoldMs(q, answerMeta) : 10000;
+    if (sound && !feedbackAutoral && !right) speak(fb);
+    if (val !== "__timeout__") {
+      // Palcos com retorno próprio mantêm o tempo pedagógico da ficha.
+      const espera = feedbackAutoral ? authorialFeedbackHoldMs(q, answerMeta) : right ? 1600 : 7000;
       setTimeout(() => { if (advanceRef.current === doTransition) doTransition(); }, espera);
     }
   };
@@ -946,7 +943,7 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
 
   if (done) {
     return (
-      <div className="mk-pop mx-auto mt-10 w-full max-w-md px-4 text-center">
+      <div className="mk-pop mx-auto h-full w-full max-w-md overflow-y-auto px-4 pb-6 pt-8 text-center">
         <Burst />
         <div className="mk-bounce mb-3 flex justify-center">
           <Mascote theme={kid.theme} size={112} />
@@ -1038,9 +1035,9 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
      * tá tudo pra esquerda, não tá alinhado". Não era ilusão: era assimetria
      * de verdade, 0 px de um lado e 8 do outro.
      */
-    <div className="mk-pop text-left flex flex-col h-full px-3">
+    <div className="mk-pop flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] text-left">
       {/* Game navigation header */}
-      <div className="mb-4 flex-shrink-0 flex items-center justify-between gap-3">
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-3 sm:mb-4">
         <button
           aria-label="Sair da missão"
           onClick={() => {
@@ -1058,13 +1055,16 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
           ×
         </button>
         <ProgressBar idx={idx} total={totalQFor(track)} />
-        <SoundBtn on={sound} onToggle={onToggleSound} />
+        <SoundBtn on={sound} onToggle={() => {
+          if (sound) stopSpeak();
+          onToggleSound();
+        }} />
         <StarChip n={stars} />
       </div>
 
       {/* Narrative Mascot Header Row */}
       <div
-        className="mb-4 flex-shrink-0 flex items-start gap-3"
+        className="mb-2 flex shrink-0 items-start gap-2 sm:mb-4 sm:gap-3"
         style={q.kind === "audiochoice" ? { display: "none" } : undefined}
       >
         <div className={`w-14 flex-shrink-0 cursor-pointer ${status === "right" ? "mk-bounce" : ""}`}>
@@ -1080,7 +1080,7 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
         <div
           onClick={() => {
             if (status) advanceNow(); // já respondeu → tocar no balão pula para a próxima
-            else if (sound) speak(qSpeech(q), q.lang ? { lang: q.lang } : {}); // ainda não → repete o enunciado (no idioma certo!)
+            else if (sound && !demonstrando) speak(qSpeech(q, false), q.lang ? { lang: q.lang } : {}); // ainda não → repete o enunciado (no idioma certo!)
           }}
           className="flex-1 cursor-pointer transition-all active:scale-[0.99]"
           style={{
@@ -1101,12 +1101,12 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
         {/* A criança de 1º ano não lê. Sem este botão, o único jeito de repetir
             o enunciado era tocar no balão — uma `div` sem nome, sem borda e sem
             nenhuma pista de que é tocável. */}
-        {!status && (
+        {!status && !demonstrando && (
           <OuvirDeNovo
             mudo={!sound}
             onOuvir={() => {
               sfx.tick();
-              if (sound) speak(qSpeech(q), q.lang ? { lang: q.lang } : {});
+              if (sound) speak(qSpeech(q, false), q.lang ? { lang: q.lang } : {});
             }}
           />
         )}
@@ -1128,7 +1128,7 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-h-0 justify-center">
+      <div className="flex shrink-0 grow flex-col">
         <GameLoopExerciseRenderer
           // O estado dos palcos pertence à questão, inclusive quando o kind ou o total se repete.
           key={`${replays}:${idx}`}
@@ -1137,8 +1137,15 @@ const SHORT_OK = ["Isso!", "Muito bem!", "Boa!", "Acertou!", "Perfeito!"];
           mockTutorialN={mockTutorialN} tutShow={tutShow} journeyDone={journeyDone}
           flashHidden={flashHidden} sel={sel} totalQFor={totalQFor} track={track} aulaSuggest={aulaSuggest} guidedNarr={guidedNarr} playAulinha={playAulinha} setShowClockTutorial={setShowClockTutorial} sound={sound} peekAgain={peekAgain} setJourneyDone={setJourneyDone} orderTaps={orderTaps} handleOrderTap={handleOrderTap} orderShake={orderShake} hiddenOpts={hiddenOpts} armedOpt={armedOpt} setArmedOpt={setArmedOpt}
           onFirstAuditionComplete={() => setAudioChoicePromptVisible(true)}
+          demonstrando={demonstrando}
         />
       </div>
+      {demonstrando && !status && (
+        <button type="button" onClick={tentarAgora}
+          className="mt-2 min-h-11 shrink-0 rounded-xl border-2 border-indigo-200 bg-white px-4 font-bold text-indigo-950">
+          Agora eu tento
+        </button>
+      )}
       {toast && (
         <p role="status" className="mt-2 flex-shrink-0 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-center text-sm font-bold text-indigo-950">
           {toast}

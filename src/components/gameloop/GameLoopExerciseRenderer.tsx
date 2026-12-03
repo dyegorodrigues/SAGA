@@ -85,6 +85,7 @@ export const PALCOS_JA_DESENHADOS = new Set([
 ]);
 
 interface Props {
+  demonstrando?: boolean;
   q: Question;
   status: "right" | "wrong" | null;
   idx: number;
@@ -135,7 +136,7 @@ export function GameLoopExerciseRenderer({
   aulaSuggest, guidedNarr, playAulinha,
   setShowClockTutorial, sound, peekAgain, setJourneyDone, orderTaps,
   handleOrderTap, orderShake, hiddenOpts, armedOpt, setArmedOpt,
-  onFirstAuditionComplete, faseDaCena
+  onFirstAuditionComplete, faseDaCena, demonstrando = false
 
 }: Props) {
   /**
@@ -203,7 +204,8 @@ export function GameLoopExerciseRenderer({
             // fala É a aula ("uma mão cheia e dois — sete!").
             falar={sound ? (t) => speak(t) : undefined}
             onAnswer={(valor) => handlePick(valor)}
-            disabled={status !== null}
+            disabled={status !== null || demonstrando}
+            pausada={demonstrando}
             fase={faseDaCena as FaseDaFileira | undefined}
             mostrar={typeof tutShow === "object" ? tutShow : null}
           />
@@ -246,7 +248,8 @@ export function GameLoopExerciseRenderer({
             // adivinhação.
             falar={sound ? (t) => speak(t) : undefined}
             onAnswer={(valor, acao) => handlePick(valor, undefined, { source: "moldura", moldura: acao } as never)}
-            disabled={status !== null}
+            disabled={status !== null || demonstrando}
+            pausada={demonstrando}
             fase={faseDaCena as FaseDaMoldura | undefined}
             mostrar={typeof tutShow === "object" ? tutShow : null}
           />
@@ -322,7 +325,7 @@ export function GameLoopExerciseRenderer({
               key={idx}
               question={q}
               onAnswer={handlePick}
-              disabled={status !== null}
+              disabled={status !== null || demonstrando}
               promptDone={promptDone}
               mostrar={typeof tutShow === "object" ? tutShow : undefined}
               falar={sound ? (t) => speak(t) : undefined}
@@ -684,7 +687,7 @@ export function GameLoopExerciseRenderer({
           <div className="flex justify-center mt-2">
             <button
               onClick={() => playAulinha(false)}
-              className="min-h-20 bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 text-indigo-700 font-extrabold text-sm px-5 py-3 rounded-xl flex items-center gap-1.5 active:scale-95 transition-all shadow-sm cursor-pointer"
+              className="min-h-11 bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 text-indigo-700 font-extrabold text-sm px-5 py-2 rounded-xl flex items-center gap-1.5 active:scale-95 transition-all shadow-sm cursor-pointer"
               style={{ fontFamily: FONT }}
             >
               <span>👉 Como faz? 🫵</span>

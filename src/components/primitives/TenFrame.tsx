@@ -383,6 +383,7 @@ function Moldura({
             gridRow: faixa.linha + 1,
             borderRadius: 10,
             backgroundColor: "#64748B",
+            outline: pulsarTampa ? "3px solid #334155" : undefined,
             alignSelf: "stretch",
           }}
           initial={{ x: 40, opacity: 0 }}

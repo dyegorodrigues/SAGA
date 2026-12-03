@@ -26,9 +26,9 @@ function inteiro(min: number, max: number, sorteio: () => number): number {
 }
 
 function parcelasAte(limite: number, sorteio: () => number): [number, number] {
-  const a = inteiro(1, Math.max(1, limite - 1), sorteio);
-  const b = inteiro(1, Math.max(1, limite - a), sorteio);
-  return [a, b];
+  const total = inteiro(2, limite, sorteio);
+  const a = inteiro(1, total - 1, sorteio);
+  return [a, total - a];
 }
 
 /** F13: objetos+numerais → numerais nos contêineres → símbolo puro. */
@@ -62,7 +62,7 @@ export function construirVisualAdditionSpec(
     // No L5 a equação pertence ao Stage. O shell só introduz a ação para não
     // duplicar a mesma expressão em telas estreitas.
     enunciado: representacao === "simbolo" ? "Resolva:" : "Junte os dois grupos. Quantos ficam?",
-    falado: `Junte ${a} e ${b}. Quantos ficam?`,
+    falado: representacao === "objetos" ? "Junte os dois grupos. Quantos ficam?" : `Quanto é ${a} mais ${b}?`,
   };
 }
 

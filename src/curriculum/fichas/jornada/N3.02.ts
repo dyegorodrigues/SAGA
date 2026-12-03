@@ -9,8 +9,8 @@ export const N3_02: FichaCompetencia = {
   faixa: "F1",
   prereqs: ["N3.01"],
 
-  howto: "Conte só os que ficaram inteiros. Os riscados já foram embora.",
-  explain: "A pergunta é quantos SOBRARAM. Conte só os objetos que não saíram.",
+  howto: "Conte só os objetos que ficaram.",
+  explain: "Os riscados saíram. Conte só os que ficaram.",
   distratores: [
     { regra: "responder quantos foram removidos", tag: EmojiRowRiscarMisconception.RESPONDE_O_REMOVIDO },
     { regra: "repetir o total original", tag: EmojiRowRiscarMisconception.RESPONDE_O_TODO },
@@ -37,12 +37,13 @@ export const N3_02: FichaCompetencia = {
       params: {
         tutorial: [
           {
-            fala: "Antes da conta: quando um objeto recebe X, ele saiu. O lugar fica para lembrar o todo.",
+            fala: "O xis mostra o que saiu.",
+            ms: 1250,
             show: { alfabetizarModo: "riscar", marcarIndice: 0 },
           },
-          { fala: "Primeiro veja o todo inteiro.", show: { destacarTodos: true } },
-          { fala: "Eu risco o primeiro. Ele continua no lugar, marcado como o que saiu.", show: { riscar: 0 } },
-          { fala: "Agora é sua vez de tirar o que falta.", show: { pulsarRestantes: true } },
+          { fala: "Aqui estão todos.", ms: 950, show: { destacarTodos: true } },
+          { fala: "Vou riscar um.", ms: 950, show: { riscar: 0 } },
+          { fala: "Agora é a sua vez.", ms: 1100, show: { pulsarRestantes: true } },
         ],
       },
       dominio: { acertos: 3, de: 3, sessoes: 2 },

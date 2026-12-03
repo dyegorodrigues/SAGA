@@ -65,7 +65,7 @@ export function VisualAdditionStage({ spec, mostrar, disabled, onAnswer }: Visua
       data-testid="visual-addition-f13"
       data-nivel={spec.nivel}
       data-representacao={spec.representacao}
-      className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 px-1 py-2 sm:px-3"
+      className="mx-auto flex w-full max-w-3xl flex-col items-center gap-2 px-1 py-1 sm:gap-4 sm:px-3"
     >
       {spec.representacao === "simbolo" ? (
         <div
@@ -82,6 +82,7 @@ export function VisualAdditionStage({ spec, mostrar, disabled, onAnswer }: Visua
           emojiB={spec.emoji}
           mode={modo}
           showNumbers={spec.representacao === "objetos"}
+          showResultBox={false}
           merged={fundidoVisualmente}
           highlightGroup={tutorial.destacarGrupo}
         />
@@ -92,7 +93,7 @@ export function VisualAdditionStage({ spec, mostrar, disabled, onAnswer }: Visua
           type="button"
           disabled={disabled}
           onClick={juntarComAjuda}
-          className="min-h-14 rounded-2xl border-2 border-blue-300 bg-blue-50 px-6 py-3 text-lg font-black text-blue-900 shadow-sm focus-visible:outline focus-visible:outline-4 focus-visible:outline-blue-600 disabled:opacity-60"
+          className="min-h-11 rounded-2xl border-2 border-blue-300 bg-blue-50 px-5 py-1 text-base font-black text-blue-900 shadow-sm focus-visible:outline focus-visible:outline-4 focus-visible:outline-blue-600 disabled:opacity-60"
           data-juntar-ajuda
         >
           Quer juntar?
@@ -105,7 +106,7 @@ export function VisualAdditionStage({ spec, mostrar, disabled, onAnswer }: Visua
 
       <fieldset className="w-full max-w-md" disabled={disabled}>
         <legend className="mb-2 text-center text-sm font-bold text-slate-600">Quantos ficam ao todo?</legend>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+        <div className="grid grid-cols-5 gap-1.5 min-[360px]:grid-cols-6 sm:gap-2">
           {teclado.map(value => (
             <button
               key={value}
@@ -113,7 +114,7 @@ export function VisualAdditionStage({ spec, mostrar, disabled, onAnswer }: Visua
               onClick={() => responder(value)}
               aria-label={`Responder ${value}`}
               data-resposta={value}
-              className="min-h-16 rounded-2xl border-2 border-slate-300 bg-white text-2xl font-black text-slate-900 shadow-sm transition-transform active:scale-95 focus-visible:outline focus-visible:outline-4 focus-visible:outline-blue-600 disabled:opacity-60"
+              className="min-h-16 rounded-xl border-2 border-slate-300 bg-white text-xl font-black text-slate-900 shadow-sm active:scale-95 focus-visible:outline focus-visible:outline-4 focus-visible:outline-blue-600 disabled:opacity-60 sm:text-2xl"
             >
               {value}
             </button>

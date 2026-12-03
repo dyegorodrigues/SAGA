@@ -119,7 +119,7 @@ export function EmojiRowRiscarStage({
   };
 
   return (
-    <section data-emojirow-riscar-stage data-representacao={spec.representacao} className="mx-auto w-full max-w-2xl space-y-5 text-center">
+    <section data-emojirow-riscar-stage data-representacao={spec.representacao} className="mx-auto w-full max-w-2xl space-y-2 text-center sm:space-y-4">
       {spec.maoFantasma && spec.representacao === "x" && riscados.length > 0 && (
         <div data-mao-fantasma role="note" aria-label="Mão fantasma demonstrou o primeiro risco" className="mx-auto flex w-fit items-center gap-2 rounded-2xl bg-amber-50 px-4 py-2 text-sm font-bold text-amber-950 shadow-sm">
           <span aria-hidden="true" className="text-2xl">👆</span>
@@ -145,11 +145,11 @@ export function EmojiRowRiscarStage({
       <div aria-live="polite" className="min-h-6 text-sm font-bold text-slate-600">{aviso}</div>
 
       {equacaoLiberada && (
-        <div data-equacao-riscar className="space-y-4">
+        <div data-equacao-riscar className="space-y-2">
           <div className="text-3xl font-black text-slate-900" aria-label={`${spec.total} menos ${spec.remover} igual a interrogação`}>
             {spec.total} − {spec.remover} = ?
           </div>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" aria-label="Teclado de resposta">
+          <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-6" aria-label="Teclado de resposta">
             {Array.from({ length: spec.tecladoAte + 1 }, (_, valor) => (
               <button
                 key={valor}
@@ -157,7 +157,7 @@ export function EmojiRowRiscarStage({
                 disabled={disabled || !promptDone}
                 onClick={() => responder(valor)}
                 aria-label={`Responder ${valor}`}
-                className="min-h-14 rounded-2xl border-2 border-slate-300 bg-white text-xl font-black text-slate-900 disabled:opacity-50"
+                className="min-h-11 rounded-xl border-2 border-slate-300 bg-white text-xl font-black text-slate-900 disabled:opacity-50 sm:min-h-14"
               >
                 {valor}
               </button>

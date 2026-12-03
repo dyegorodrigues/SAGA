@@ -71,6 +71,7 @@ interface Props {
    * A criança nunca recebe isto: o GameLoop não passa a prop.
    */
   fase?: Fase;
+  pausada?: boolean;
   /** O passo atual da micro-aula, vindo do `tutShow` do GameLoop. */
   mostrar?: {
     /** §8: "Prepare o olho!" — o ponto que fixa o olhar. */
@@ -143,7 +144,7 @@ const FAIXA_DO_NUMERAL = 30;
 /** O ritmo de entrada da sequência do padrão (F52 §4: 200ms cada). */
 const RITMO_DO_PADRAO = 200;
 
-export function EmojiRowStage({ spec, onAnswer, disabled, falar, fase: faseFixa, mostrar }: Props) {
+export function EmojiRowStage({ spec, onAnswer, disabled, falar, fase: faseFixa, pausada, mostrar }: Props) {
   const semMovimento = useReducedMotion();
   const [faseInterna, setFaseInterna] = React.useState<Fase>(
     spec.modo === "padrao" ? "entrando" : "preparando",
@@ -175,7 +176,7 @@ export function EmojiRowStage({ spec, onAnswer, disabled, falar, fase: faseFixa,
   /* A máquina do roteiro (§4). Cada tempo vem do contrato, não de um número
      digitado aqui: mexer no ritmo é mexer na ficha. */
   React.useEffect(() => {
-    if (faseFixa || emAula) return;
+    if (faseFixa || emAula || pausada) return;
     const r = spec.roteiro;
     const passos: [Fase, number][] = spec.modo === "padrao"
       ? [["entrando", (spec.sequencia?.casas.length ?? 0) * RITMO_DO_PADRAO + 400]]
@@ -198,7 +199,7 @@ export function EmojiRowStage({ spec, onAnswer, disabled, falar, fase: faseFixa,
     timers.push(window.setTimeout(() => { if (vivo) setFaseInterna("perguntando"); }, acumulado));
 
     return () => { vivo = false; timers.forEach(window.clearTimeout); };
-  }, [spec, faseFixa, emAula]);
+  }, [spec, faseFixa, emAula, pausada]);
 
   /**
    * ⚠️ A pergunta volta ao ar quando passa a ser respondível.
@@ -226,11 +227,11 @@ export function EmojiRowStage({ spec, onAnswer, disabled, falar, fase: faseFixa,
   const jaPerguntou = React.useRef(false);
   React.useEffect(() => { jaPerguntou.current = false; }, [spec]);
   React.useEffect(() => {
-    if (emAula || escolha !== null || fase !== "perguntando") return;
+    if (emAula || pausada || escolha !== null || fase !== "perguntando") return;
     if (jaPerguntou.current) return;
     jaPerguntou.current = true;
     if (spec.enunciado) falar?.(spec.enunciado);
-  }, [fase, emAula, escolha, spec, falar]);
+  }, [fase, emAula, pausada, escolha, spec, falar]);
 
   /** Mostra o desenho de novo, pelo mesmo tempo do relance daquele nível. */
   function verDeNovo() {

@@ -97,6 +97,10 @@ export interface RescuePlanItem {
   escalated?: boolean;
 }
 
+const CAMINHO_DAS_PRIMEIRAS_CONTAS = [
+  "N1.01", "N1.02", "N1.04", "N1.03", "N1.08", "N1.10", "N3.01", "N3.02",
+];
+
 export function planAula(tracks: Track[], progOf: ProgOf): AulaPlan {
   const pMap: Record<string, Progress> = {};
   for (const t of tracks) {
@@ -129,7 +133,10 @@ export function planAula(tracks: Track[], progOf: ProgOf): AulaPlan {
   const learning = teachableTracks.filter((t) => t.graphId && status.frontier.includes(t.graphId) && practiced(progOf(t.id)))
     .sort((a, b) => accOf(progOf(a.id)) - accOf(progOf(b.id)));
   const fresh = teachableTracks.find((t) => t.graphId && status.frontier.includes(t.graphId) && !practiced(progOf(t.id)));
-  const fronteira = learning[0] || fresh || aquecimento;
+  const primeirasContas = CAMINHO_DAS_PRIMEIRAS_CONTAS.flatMap(id => teachableTracks.filter(t =>
+    (t.graphId || t.id) === id && status.frontier.includes(id) && (progOf(t.id).maxLvl ?? 1) < 3,
+  ))[0];
+  const fronteira = primeirasContas || learning[0] || fresh || aquecimento;
 
   // 3. RESGATE
   const radarRescueIds = RadarEngine.getRescueItems("kid", pMap);

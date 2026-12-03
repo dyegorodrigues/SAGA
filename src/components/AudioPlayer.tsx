@@ -87,16 +87,22 @@ function pararArquivo() {
 }
 
 /** A voz do aparelho — o caminho de antes, mais a exclusão mútua. */
-function vozDoAparelho(texto: string, seq: number, rate: number, onEnd?: () => void) {
-  if (typeof window === "undefined" || !window.speechSynthesis) { onEnd?.(); return; }
+function vozDoAparelho(texto: string, seq: number, rate: number, lang: string, onEnd?: () => void) {
+  if (typeof window === "undefined" || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { onEnd?.(); return; }
   // ⚠️ Uma via cala a outra: o `cancel` abaixo não para arquivo nenhum.
   pararArquivo();
   window.speechSynthesis.cancel();
   if (!texto) return;
+  const idioma = lang.toLowerCase().split("-")[0];
+  const vozes = window.speechSynthesis.getVoices();
+  // Sem uma voz daquele idioma, o navegador pode ler toda a frase com a voz padrão em inglês.
+  const voz = vozes.find(v => v.lang.toLowerCase() === lang.toLowerCase())
+    ?? vozes.find(v => v.lang.toLowerCase().split("-")[0] === idioma);
+  if (!voz) { onEnd?.(); return; }
   const u = new SpeechSynthesisUtterance(texto);
-  u.lang = "pt-BR";
-  u.rate = 1.05 * rate;
-  u.pitch = 1.25;
+  u.voice = voz;
+  u.lang = voz.lang;
+  u.rate = rate;
   /*
    * ⚠️ O fim avisa UMA vez.
    *
@@ -133,7 +139,7 @@ export const AudioPlayer = {
     }, 1500);
   },
 
-  speak: (text: string, onEnd?: () => void, rate = 1) => {
+  speak: (text: string, onEnd?: () => void, rate = 1, lang = "pt-BR") => {
     const seq = ++SPEAK_SEQ;
     pararArquivo();
     try { window?.speechSynthesis?.cancel(); } catch { /* ambiente sem fala */ }
@@ -144,8 +150,11 @@ export const AudioPlayer = {
     const falar = () => {
       if (seq !== SPEAK_SEQ) return;
       const pedacos = emPedacos(texto);
-      if (!pedacos.some(temVozNativa)) { vozDoAparelho(texto, seq, rate, onEnd); return; }
-      tocarPedacos(pedacos, 0, seq, rate, onEnd);
+      if (!lang.toLowerCase().startsWith("pt") || !pedacos.some(temVozNativa)) {
+        vozDoAparelho(texto, seq, rate, lang, onEnd);
+        return;
+      }
+      tocarPedacos(pedacos, 0, seq, rate, lang, onEnd);
     };
 
     // A PRIMEIRA fala do app costuma acontecer antes de o índice chegar, e
@@ -175,13 +184,13 @@ function emPedacos(texto: string): string[] {
   return texto.split(/\s*\.\.\.\s*/).map(p => p.trim()).filter(Boolean);
 }
 
-function tocarPedacos(pedacos: string[], i: number, seq: number, rate: number, onEnd?: () => void) {
+function tocarPedacos(pedacos: string[], i: number, seq: number, rate: number, lang: string, onEnd?: () => void) {
   if (seq !== SPEAK_SEQ) return;
   if (i >= pedacos.length) { onEnd?.(); return; }
-  const adiante = () => tocarPedacos(pedacos, i + 1, seq, rate, onEnd);
+  const adiante = () => tocarPedacos(pedacos, i + 1, seq, rate, lang, onEnd);
   const pedaco = pedacos[i];
 
-  if (!temVozNativa(pedaco)) { vozDoAparelho(pedaco, seq, rate, adiante); return; }
+  if (!temVozNativa(pedaco)) { vozDoAparelho(pedaco, seq, rate, lang, adiante); return; }
 
   const audio = new Audio(caminhoDaVoz(pedaco));
   audio.playbackRate = rate;
@@ -198,7 +207,7 @@ function tocarPedacos(pedacos: string[], i: number, seq: number, rate: number, o
     if (caiu || seq !== SPEAK_SEQ) return;
     caiu = true;
     pararArquivo();
-    vozDoAparelho(pedaco, seq, rate, adiante);
+    vozDoAparelho(pedaco, seq, rate, lang, adiante);
   };
 
   audio.onended = () => { if (seq === SPEAK_SEQ) { tocando = null; adiante(); } };

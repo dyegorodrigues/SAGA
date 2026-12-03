@@ -26,6 +26,21 @@ describe("progressEngine", () => {
     expect(result.transition).toEqual({ type: "level-up", level: 3 });
   });
 
+  it("prática livre sobe por acertos independentes e não concede coroa da Jornada", () => {
+    const mode = { kind: "practice" } as const;
+    const attempt = { durationMs: 2000, helpUsed: false, isReview: false, practiceDay: "2026-07-01" };
+    let current = progress({ streak: 2 });
+    current = applyJourneyAnswer(current, true, false, { ...attempt, helpUsed: true }, mode).progress;
+    expect(current).toMatchObject({ lvl: 1, streak: 0, ok: 1 });
+    for (let i = 0; i < 3; i++) {
+      current = applyJourneyAnswer(current, true, false, attempt, mode).progress;
+    }
+    expect(current).toMatchObject({ lvl: 2, maxLvl: 2, ok: 4 });
+    const ultimoNivel = applyJourneyAnswer(progress({ lvl: 5, streak: 2 }), true, false, undefined, mode);
+    expect(ultimoNivel.progress.dom).toBeUndefined();
+    expect(ultimoNivel.transition).toBeNull();
+  });
+
   it("keeps warmup errors from increasing frustration", () => {
     const result = applyJourneyAnswer(progress({ lvl: 3, streak: 2, bad: 2 }), false, true);
 
