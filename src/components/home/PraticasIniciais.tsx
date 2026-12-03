@@ -1,5 +1,5 @@
 import type { Progress, Track } from "../../types";
-import { nivelDaPratica, PRATICAS_INICIAIS } from "../../curriculum/motores/praticaCatalogo";
+import { baseDaFluencia, nivelDaPratica, PRATICA_MONTAR, PRATICAS_INICIAIS } from "../../curriculum/motores/praticaCatalogo";
 import { praticaInicial } from "../../curriculum/motores/praticaInicial";
 
 type Start = (track: Track, level: number) => void;
@@ -39,6 +39,14 @@ export function PraticasIniciais({ prog, onStart, compacto = false }: {
   onStart: Start;
   compacto?: boolean;
 }) {
+  const contagem = baseDaFluencia(prog, "N1.04");
+  const podeMontar = contagem?.dom || Math.max(contagem?.lvl ?? 0, contagem?.maxLvl ?? 0) >= 3;
+  const montar = prog[PRATICA_MONTAR.id];
+  const nivelMontar = nivelDaPratica(montar?.lvl);
+  const iniciar = (id: string, level: number) => {
+    const track = praticaInicial(id);
+    if (track) onStart(track, level);
+  };
   return (
     <section aria-label="Praticar matemática" className={compacto ? "mb-3" : "my-4"}>
       {!compacto && <h3 className="mb-2 text-lg font-black text-slate-800">Escolha o que praticar</h3>}
@@ -47,17 +55,13 @@ export function PraticasIniciais({ prog, onStart, compacto = false }: {
           const atual = nivelDaPratica(prog[id]?.lvl);
           const melhor = Math.max(atual, nivelDaPratica(prog[id]?.maxLvl));
           const acertos = Math.min(3, Math.max(0, prog[id]?.streak ?? 0));
-          const iniciar = (level: number) => {
-            const track = praticaInicial(id);
-            if (track) onStart(track, level);
-          };
           return (
             <div key={id} className="rounded-2xl border-2 border-indigo-200 bg-indigo-50">
               <button
                 type="button"
                 aria-label={nome}
                 aria-description={`Nível ${atual} de 5. ${atual === 5 ? "Nível final." : `${acertos} de 3 acertos seguidos para o próximo nível.`}`}
-                onClick={() => iniciar(atual)}
+                onClick={() => iniciar(id, atual)}
                 className="min-h-24 w-full rounded-xl px-0.5 py-1.5 text-xs font-black text-indigo-950 focus-visible:ring-4 focus-visible:ring-indigo-300 active:bg-indigo-100 sm:text-sm"
               >
                 <span aria-hidden="true" className="block text-2xl leading-none">{simbolo}</span>
@@ -69,11 +73,23 @@ export function PraticasIniciais({ prog, onStart, compacto = false }: {
                   ))}
                 </span>
               </button>
-              <NivelDaPratica nome={nome} atual={atual} melhor={melhor} onStart={iniciar} />
+              <NivelDaPratica nome={nome} atual={atual} melhor={melhor} onStart={nivel => iniciar(id, nivel)} />
             </div>
           );
         })}
       </div>
+      {podeMontar && (
+        <div className="mt-2 rounded-2xl border-2 border-emerald-200 bg-emerald-50">
+          <button type="button" aria-label={PRATICA_MONTAR.nome}
+            onClick={() => iniciar(PRATICA_MONTAR.id, nivelMontar)}
+            className="flex min-h-[56px] w-full items-center justify-between gap-2 rounded-xl px-3 text-left font-black text-emerald-950">
+            <span><span aria-hidden="true">⭐ </span>{PRATICA_MONTAR.nome}</span>
+            <span className="shrink-0 text-xs font-bold">Nível {nivelMontar}</span>
+          </button>
+          <NivelDaPratica nome={PRATICA_MONTAR.nome} atual={nivelMontar} melhor={Math.max(nivelMontar, nivelDaPratica(montar?.maxLvl))}
+            onStart={nivel => iniciar(PRATICA_MONTAR.id, nivel)} />
+        </div>
+      )}
     </section>
   );
 }

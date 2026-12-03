@@ -83,9 +83,11 @@ interface FichaRendererProps {
   mostrar?: unknown;
   /** Voz do shell para feedback autoral no mesmo instante do gesto. */
   falar?: (texto: string) => void;
+  confirmarNumeral?: boolean;
+  respostasTentadas?: readonly unknown[];
 }
 
-export function FichaRenderer({ question, onAnswer, disabled, promptDone = true, mostrar, falar }: FichaRendererProps) {
+export function FichaRenderer({ question, onAnswer, disabled, promptDone = true, mostrar, falar, confirmarNumeral, respostasTentadas }: FichaRendererProps) {
   const { kind, uiProps, evaluate } = question;
 
   const handleInteract = (val: any, meta?: AnswerMeta) => {
@@ -161,6 +163,8 @@ export function FichaRenderer({ question, onAnswer, disabled, promptDone = true,
           disabled={Boolean(disabled)}
           mostrar={mostrar}
           falar={falar}
+          confirmarNumeral={confirmarNumeral}
+          respostasTentadas={respostasTentadas}
           onAnswer={(valor, acao) => handleInteract(valor, metaVisualAddition(acao, spec))}
         />
       );
@@ -175,6 +179,8 @@ export function FichaRenderer({ question, onAnswer, disabled, promptDone = true,
           promptDone={promptDone}
           mostrar={mostrar}
           falar={falar}
+          confirmarNumeral={confirmarNumeral}
+          respostasTentadas={respostasTentadas}
           onAnswer={(valor, acao) => handleInteract(valor, metaEmojiRowRiscar(acao, spec))}
         />
       );

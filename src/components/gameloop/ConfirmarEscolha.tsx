@@ -31,18 +31,23 @@ interface Props {
   /** O que a criança armou, escrito como ela vê na alternativa. */
   rotulo: string;
   /** Diz de novo. O mesmo texto do primeiro toque. */
-  onOuvirDeNovo: () => void;
+  onOuvirDeNovo?: () => void;
   /** Responde. É o único caminho para `handlePick`. */
   onConfirmar: () => void;
   /** Desfaz sem responder — a criança mudou de ideia. */
   onCancelar: () => void;
+  trazerParaVista?: boolean;
 }
 
-export function ConfirmarEscolha({ rotulo, onOuvirDeNovo, onConfirmar, onCancelar }: Props) {
+export function ConfirmarEscolha({ rotulo, onOuvirDeNovo, onConfirmar, onCancelar, trazerParaVista }: Props) {
   const reduzido = useReducedMotion();
+  const barra = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (trazerParaVista) barra.current?.scrollIntoView?.({ block: "nearest" });
+  }, [trazerParaVista]);
   return (
-    <div className="mt-3 flex items-stretch justify-center gap-2 px-2">
-      <button
+    <div ref={barra} className="mt-3 flex items-stretch justify-center gap-2 px-2">
+      {onOuvirDeNovo && <button
         type="button"
         onClick={onOuvirDeNovo}
         aria-label={`Ouvir de novo: ${rotulo}`}
@@ -50,7 +55,7 @@ export function ConfirmarEscolha({ rotulo, onOuvirDeNovo, onConfirmar, onCancela
         style={{ borderColor: tokens.cor.elementos.borda, background: tokens.cor.superficie.fundo }}
       >
         <span aria-hidden>🔊</span>
-      </button>
+      </button>}
 
       {/*
         ⚠️ O ALVO NÃO SE MEXE. Quem pulsa é o halo atrás dele.

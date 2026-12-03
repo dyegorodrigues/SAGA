@@ -2,6 +2,7 @@ import React from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { TouchCountSpec, linhasDaCena } from "../../curriculum/procedimentos/touchCountContract";
 import { porExtenso } from "../../curriculum/procedimentos/audioChoiceProcedure";
+import { TecladoNumerico } from "./TecladoNumerico";
 import {
   AcaoDeContagem,
   FALA_DO_REPETIDO,
@@ -48,6 +49,7 @@ interface Props {
   onAnswer?: (valor: number, acao: AcaoDeContagem) => void;
   disabled?: boolean;
   respostasTentadas?: readonly unknown[];
+  confirmarNumeral?: boolean;
   /**
    * Quantos alvos já nascem contados.
    *
@@ -96,7 +98,7 @@ const INTERVALO_MINIMO_DO_TIRO = 420;
 /** O canhão. A F27 §3 pede "grande (mínimo 120px)". */
 const CANHAO = 128;
 
-export function TouchCount({ spec, onAnswer, disabled, respostasTentadas, preenchidos, falar, mostrar }: Props) {
+export function TouchCount({ spec, onAnswer, disabled, respostasTentadas, confirmarNumeral, preenchidos, falar, mostrar }: Props) {
   const semMovimento = useReducedMotion();
   /** A ordem em que cada alvo foi contado. `0` = ainda não contado. */
   // `jaFeitos` da ficha é a âncora do counting-on: os alvos já feitos nascem
@@ -514,19 +516,8 @@ const FECHO_DO_RITMICO_MS = 900;
           <p className="mb-2 text-center text-lg font-black text-slate-800">
             {spec.pergunta}
           </p>
-          <div role="group" aria-label="Teclado" className="flex flex-wrap justify-center gap-2">
-            {Array.from({ length: spec.tecladoAte }, (_, k) => k + 1).map(n => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => responder(n)}
-                disabled={disabled || respostasTentadas?.includes(n)}
-                className="h-12 w-12 rounded-2xl bg-white text-xl font-black text-slate-800 shadow ring-2 ring-slate-200 disabled:opacity-50"
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+          <TecladoNumerico inicio={1} fim={spec.tecladoAte} formato="contar" disabled={disabled}
+            confirmar={confirmarNumeral} falar={falar} tentadas={respostasTentadas} onResponder={responder} />
         </div>
       )}
 

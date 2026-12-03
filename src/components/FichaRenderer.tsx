@@ -59,6 +59,8 @@ interface FichaRendererProps {
   promptDone?: boolean;
   mostrar?: unknown;
   falar?: (texto: string) => void;
+  confirmarNumeral?: boolean;
+  respostasTentadas?: readonly unknown[];
 }
 
 /** Front-controller. Os cases de passthrough são guardas literais de palco único. */

@@ -1,6 +1,6 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   ALTURA_DA_CENA,
   ALVO_MINIMO,
@@ -107,6 +107,7 @@ export function TouchPlace({
   pulsarVagas,
   maoFantasma,
 }: TouchPlaceProps) {
+  const reduzirMovimento = useReducedMotion();
   const campo = React.useRef<HTMLDivElement>(null);
   const bandeja = React.useRef<HTMLButtonElement>(null);
   const [arrasto, setArrasto] = React.useState<Arrasto | null>(null);
@@ -260,7 +261,7 @@ export function TouchPlace({
           if (ocupadas.includes(i)) return null;
           const iluminada = halo === i;
           return (
-            <motion.button
+            <button
               key={`vaga-${i}`}
               type="button"
               aria-label="Vaga vazia"
@@ -277,18 +278,10 @@ export function TouchPlace({
                 padding: 0,
                 boxShadow: iluminada ? `0 0 0 5px ${tema.vaga}44` : "none",
               }}
-              animate={{
-                scale: iluminada ? 1.08 : (vagas === "pulsando" || pulsarVagas) ? [1, 1.08, 1] : 1,
-              }}
-              transition={{
-                duration: iluminada ? 0.15 : 1.1,
-                repeat: !iluminada && (vagas === "pulsando" || pulsarVagas) ? Infinity : 0,
-                delay: iluminada ? 0 : i * 0.15,
-              }}
             >
-              <span
+              <motion.span
                 aria-hidden
-                className="rounded-full"
+                className="pointer-events-none rounded-full"
                 style={{
                   width: ANEL,
                   height: ANEL,
@@ -296,8 +289,16 @@ export function TouchPlace({
                   opacity: vagas === "contorno" ? 0.55 : 0.9,
                   backgroundColor: vagas === "contorno" ? "transparent" : "rgba(255,255,255,0.10)",
                 }}
+                animate={reduzirMovimento ? undefined : {
+                  scale: iluminada ? 1.08 : (vagas === "pulsando" || pulsarVagas) ? [1, 1.08, 1] : 1,
+                }}
+                transition={{
+                  duration: iluminada ? 0.15 : 1.1,
+                  repeat: !iluminada && (vagas === "pulsando" || pulsarVagas) ? Infinity : 0,
+                  delay: iluminada ? 0 : i * 0.15,
+                }}
               />
-            </motion.button>
+            </button>
           );
         })}
 

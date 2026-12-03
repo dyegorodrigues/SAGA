@@ -49,6 +49,7 @@ try {
       const groups = await grupos();
       assert.equal(groups.length, 2);
       await button(`Responder ${groups[0] + groups[1]}`).tap();
+      await button(`Confirmar: ${groups[0] + groups[1]}`).tap();
       await avancar(i === 3);
     }
   }
@@ -135,6 +136,7 @@ try {
   await button(`Responder ${a + b}`).scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(output, "03-trocar-grupos.png") });
   await button(`Responder ${a + b}`).tap();
+  await button(`Confirmar: ${a + b}`).tap();
   await avancar(false);
 
   await page.reload();
@@ -146,11 +148,42 @@ try {
   assert.equal(prog["pratica-trocar"].streak, 0);
   assert.equal(prog["N3.01"], undefined);
   assert.equal(prog["N1.03"], undefined);
+  await button("Dojo").tap();
+  assert.equal(await button("Montar quantidades").isVisible(), false);
+  for (let rodada = 0; rodada < 2; rodada += 1) {
+    await button("Contar").tap();
+    if (rodada === 0) await button("Agora eu tento").tap();
+    const alvos = button(/ainda não contei/);
+    for (let i = 0; i < 4; i += 1) {
+      await alvos.first().waitFor();
+      const aindaNao = await alvos.count();
+      const total = aindaNao + await button(/já contei:/).count();
+      for (let restam = aindaNao; restam > 0; restam -= 1) await alvos.first().tap();
+      await page.getByRole("group", { name: "Teclado", exact: true }).getByRole("button", { name: String(total), exact: true }).tap();
+      await button(`Confirmar: ${total}`).tap();
+      await avancar(i === 3);
+    }
+    await button(/Ver Outros Jogos/i).tap();
+    await button("Dojo").tap();
+  }
+  await button("Montar quantidades").tap();
+  await button("Agora eu tento").tap();
+  await button("Ouvir o pedido de novo").tap();
+  const vagas = button("Vaga vazia");
+  const pedido = await vagas.count();
+  assert.ok(pedido >= 1 && pedido <= 3);
+  await page.screenshot({ path: join(output, "04-montar-quantidades.png") });
+  for (let vazias = pedido; vazias > 0; vazias -= 1) await vagas.first().tap();
+  await avancar(false);
+  const comMontagem = await page.evaluate(() => JSON.parse(localStorage.getItem("mk-state-v1")));
+  const salvo = comMontagem.progress[saved.kids[0].id];
+  assert.equal(salvo["pratica-montar"].ok, 1);
+  assert.equal(salvo["N1.13"], undefined);
   assert.ok(audios.length > 0);
   assert.deepEqual(errors, []);
   await writeFile(join(output, "resultado.json"), JSON.stringify({
     viewport, jardim: prog["pratica-olhometro"].maxLvl, templo: prog["pratica-somar"].maxLvl,
-    revisao: true, troca: [a, b, a + b], som: [...new Set(audios)], salvou: true,
+    revisao: true, troca: [a, b, a + b], montar: pedido, som: [...new Set(audios)], salvou: true,
   }, null, 2));
   console.log(`Jardim, Templo, troca e reabertura verificados em ${output}`);
 } finally {

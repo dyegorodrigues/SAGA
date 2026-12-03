@@ -62,7 +62,17 @@ try {
   assert.ok(hit.reachable && hit.noHorizontalOverflow && hit.width >= 44 && hit.height >= 44);
   await page.screenshot({ path: join(output, "01-teclado-soma.png") });
   await key(10).tap();
+  assert.equal(await page.getByText("Olha de novo!", { exact: true }).isVisible(), false);
+  await button("Ouvir de novo: 10").tap();
+  await page.waitForFunction(() => performance.getEntriesByType("resource")
+    .some(resource => resource.name.endsWith("/vozes/cadu-d9599e087f6076e7.mp3")));
+  await page.screenshot({ path: join(output, "03-ouvir-e-confirmar.png") });
+  await button("Escolher outra").tap();
+  assert.equal(await button("Confirmar: 10").isVisible(), false);
+  await key(10).tap();
+  await button("Confirmar: 10").tap();
   await page.getByText("Olha de novo!", { exact: true }).waitFor();
+  assert.equal(await key(10).isDisabled(), true);
   const sums = [];
   for (let i = 0; i < 4; i += 1) {
     const groups = await add.locator("[data-visual-addition-group]").evaluateAll(
@@ -73,6 +83,7 @@ try {
     const result = groups[0] + groups[1];
     sums.push(groups);
     await key(result).tap();
+    await button(`Confirmar: ${result}`).tap();
     await button(i === 3 ? "Ver Resultado" : "Avançar").tap();
     if (i < 3) await add.locator("[data-visual-addition-group]").first().waitFor();
   }
@@ -93,6 +104,7 @@ try {
   await key(10).scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(output, "02-teclado-subtracao.png") });
   await key(result).tap();
+  await button(`Confirmar: ${result}`).tap();
   await button("Avançar").tap();
   await button("Sair da missão").tap();
 

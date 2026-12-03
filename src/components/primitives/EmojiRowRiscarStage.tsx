@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { EmojiRowRiscarSpec } from "../../curriculum/procedimentos/emojiRowRiscarContract";
 import { AcaoEmojiRowRiscar } from "../../curriculum/procedimentos/emojiRowRiscarProcedure";
 import { EmojiRow } from "./EmojiRow";
+import { TecladoNumerico } from "./TecladoNumerico";
 
 interface Props {
   spec: EmojiRowRiscarSpec;
@@ -9,6 +10,8 @@ interface Props {
   promptDone?: boolean;
   mostrar?: unknown;
   falar?: (texto: string) => void;
+  confirmarNumeral?: boolean;
+  respostasTentadas?: readonly unknown[];
   onAnswer: (valor: number, acao: AcaoEmojiRowRiscar) => void;
 }
 
@@ -22,6 +25,8 @@ export function EmojiRowRiscarStage({
   promptDone = true,
   mostrar,
   falar,
+  confirmarNumeral,
+  respostasTentadas,
   onAnswer,
 }: Props) {
   const inicial = useMemo(() => {
@@ -149,20 +154,8 @@ export function EmojiRowRiscarStage({
           <div className="text-3xl font-black text-slate-900" aria-label={`${spec.total} menos ${spec.remover} igual a interrogação`}>
             {spec.total} − {spec.remover} = ?
           </div>
-          <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-6" aria-label="Teclado de resposta">
-            {Array.from({ length: spec.tecladoAte + 1 }, (_, valor) => (
-              <button
-                key={valor}
-                type="button"
-                disabled={disabled || !promptDone}
-                onClick={() => responder(valor)}
-                aria-label={`Responder ${valor}`}
-                className="min-h-11 rounded-xl border-2 border-slate-300 bg-white text-xl font-black text-slate-900 disabled:opacity-50 sm:min-h-14"
-              >
-                {valor}
-              </button>
-            ))}
-          </div>
+          <TecladoNumerico fim={spec.tecladoAte} formato="subtrair" disabled={disabled || !promptDone}
+            confirmar={confirmarNumeral} falar={falar} tentadas={respostasTentadas} onResponder={responder} />
         </div>
       )}
     </section>

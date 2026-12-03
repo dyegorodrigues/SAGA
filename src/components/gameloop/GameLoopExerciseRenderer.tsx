@@ -116,6 +116,7 @@ interface Props {
   /** F05: a primeira audição terminou; a casca pode revelar q.prompt. */
   onFirstAuditionComplete?: () => void;
   onStageHelp?: () => void;
+  confirmarNumeral?: boolean;
   /**
    * Prende a fase de um palco que tem roteiro no tempo. **Só a sonda passa.**
    *
@@ -137,7 +138,7 @@ export function GameLoopExerciseRenderer({
   aulaSuggest, guidedNarr, playAulinha,
   setShowClockTutorial, sound, peekAgain, setJourneyDone, orderTaps,
   handleOrderTap, orderShake, hiddenOpts, armedOpt, setArmedOpt,
-  onFirstAuditionComplete, onStageHelp, faseDaCena, demonstrando = false
+  onFirstAuditionComplete, onStageHelp, confirmarNumeral, faseDaCena, demonstrando = false
 
 }: Props) {
   /**
@@ -181,6 +182,7 @@ export function GameLoopExerciseRenderer({
             onAnswer={(valor, acao) => handlePick(valor, undefined, { source: "touchcount", touchcount: acao } as never)}
             disabled={status !== null}
             respostasTentadas={hiddenOpts}
+            confirmarNumeral={confirmarNumeral}
             mostrar={typeof tutShow === "object" ? tutShow : null}
           />
         )}
@@ -332,6 +334,8 @@ export function GameLoopExerciseRenderer({
               promptDone={promptDone}
               mostrar={typeof tutShow === "object" ? tutShow : undefined}
               falar={sound ? (t) => speak(t) : undefined}
+              confirmarNumeral={confirmarNumeral}
+              respostasTentadas={confirmarNumeral ? hiddenOpts : undefined}
             />
 
           ) : (

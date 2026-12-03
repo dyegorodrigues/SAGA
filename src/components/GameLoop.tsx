@@ -80,7 +80,7 @@ const qSpeech = (q: Question, withHowto = true) => {
   // howto = instrução de COMO fazer; falada só na 1ª questão (evita repetição robótica)
   // Estas fichas já dizem o gesto junto com a pergunta. Concatenar outra
   // instrução repetia a mesma ação e impedia usar a gravação curta.
-  const enunciadoCompleto = q.kind === "touchcount" || q.kind === "visual-addition-f13" || q.kind === "emojirow-riscar-f15";
+  const enunciadoCompleto = q.kind === "touchcount" || q.kind === "visual-addition-f13" || q.kind === "emojirow-riscar-f15" || q.kind === "touchplace";
   return base + alvo + (withHowto && !enunciadoCompleto && q.howto ? " ... " + q.howto : "");
 };
 
@@ -256,6 +256,7 @@ export function GameLoop({
   // decidida UMA vez na montagem: a 1ª questão da missão ganha aula automática se a
   // criança nunca viu a aulinha deste kind (depois disso, só botão/algoritmo)
   const palcoNarraPergunta = q.kind === "moldura" || q.kind === "fileira";
+  const palcoRepetePergunta = q.kind === "touchplace";
   const chaveDaAula = palcoNarraPergunta ? `${q.kind}:${q.uiProps?.modo ?? ""}` : q.kind;
   const [autoAula, setAutoAula] = useState(() => hasAulinha(q) && !aulaSeen(kid.id, chaveDaAula));
   // Entre o início da questão e o primeiro passo, a demonstração já é dona
@@ -951,7 +952,7 @@ export function GameLoop({
       <div className="mk-pop mx-auto h-full w-full max-w-md overflow-y-auto px-4 pb-6 pt-8 text-center">
         <Burst />
         <div className="mk-bounce mb-3 flex justify-center">
-          <Mascote theme={kid.theme} size={112} />
+          <Mascote theme={kid.theme} size={practiceMode ? 72 : 112} />
         </div>
         <div style={{ fontFamily: FONT, fontSize: 30, fontWeight: 700, color: C.ink }}>
           Aventura Concluída!
@@ -974,7 +975,7 @@ export function GameLoop({
           </div>}
         </div>
 
-        <div className="mt-8 flex flex-col gap-3.5">
+        <div className={`flex flex-col gap-3.5 ${practiceMode ? "mt-5" : "mt-8"}`}>
           {track.id !== "matricula" && (
             <button
               onClick={() => {
@@ -990,11 +991,11 @@ export function GameLoop({
                 borderRadius: 8,
               }}
             >
-              Jogar de novo
+              {practiceMode ? "Mais 4 exercícios" : "Jogar de novo"}
             </button>
           )}
 
-          <button
+          {!practiceMode && <button
             onClick={() => {
               sfx.tick();
               onAlbum();
@@ -1009,7 +1010,7 @@ export function GameLoop({
             }}
           >
             Trocar por Amiguinhos
-          </button>
+          </button>}
 
           <button
             onClick={() => {
@@ -1088,7 +1089,7 @@ export function GameLoop({
         <div
           onClick={() => {
             if (status) advanceNow(); // já respondeu → tocar no balão pula para a próxima
-            else if (sound && !demonstrando) speak(qSpeech(q, false), q.lang ? { lang: q.lang } : {}); // ainda não → repete o enunciado (no idioma certo!)
+            else if (sound && !demonstrando && !palcoRepetePergunta) speak(qSpeech(q, false), q.lang ? { lang: q.lang } : {}); // ainda não → repete o enunciado (no idioma certo!)
           }}
           className="flex-1 cursor-pointer transition-all active:scale-[0.99]"
           style={{
@@ -1109,7 +1110,7 @@ export function GameLoop({
         {/* A criança de 1º ano não lê. Sem este botão, o único jeito de repetir
             o enunciado era tocar no balão — uma `div` sem nome, sem borda e sem
             nenhuma pista de que é tocável. */}
-        {!status && !demonstrando && (
+        {!status && !demonstrando && !palcoRepetePergunta && (
           <OuvirDeNovo
             mudo={!sound}
             onOuvir={() => {
@@ -1146,6 +1147,7 @@ export function GameLoop({
           flashHidden={flashHidden} sel={sel} totalQFor={totalQFor} track={track} aulaSuggest={aulaSuggest} guidedNarr={guidedNarr} playAulinha={playAulinha} setShowClockTutorial={setShowClockTutorial} sound={sound} peekAgain={peekAgain} setJourneyDone={setJourneyDone} orderTaps={orderTaps} handleOrderTap={handleOrderTap} orderShake={orderShake} hiddenOpts={hiddenOpts} armedOpt={armedOpt} setArmedOpt={setArmedOpt}
           onFirstAuditionComplete={() => setAudioChoicePromptVisible(true)}
           onStageHelp={() => { helpUsedRef.current = true; }}
+          confirmarNumeral={practiceMode}
           demonstrando={demonstrando}
         />
       </div>

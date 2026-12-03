@@ -15,7 +15,11 @@ export const PRATICAS_DO_JARDIM = [
   { id: "pratica-escondidos", habilidade: "N1.10", nome: "O que se escondeu?", simbolo: "🧊" },
 ] as const;
 
-export const PRATICAS = [...PRATICAS_INICIAIS, ...PRATICAS_DO_JARDIM];
+export const PRATICA_MONTAR = {
+  id: "pratica-montar", habilidade: "N1.13", nome: "Montar quantidades", simbolo: "⭐",
+} as const;
+
+export const PRATICAS = [...PRATICAS_INICIAIS, ...PRATICAS_DO_JARDIM, PRATICA_MONTAR];
 const equivalencias = new Map(PRATICAS
   .filter(item => item.id !== "pratica-trocar")
   .map(item => [item.habilidade as string, item.id]));

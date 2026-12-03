@@ -1,13 +1,16 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import type { VisualAdditionSpec } from "../../curriculum/procedimentos/visualAdditionContract";
 import type { AcaoVisualAddition } from "../../curriculum/procedimentos/visualAdditionProcedure";
 import { VisualAddition } from "./VisualAddition";
+import { TecladoNumerico } from "./TecladoNumerico";
 
 export interface VisualAdditionStageProps {
   spec: VisualAdditionSpec;
   mostrar?: unknown;
   disabled?: boolean;
   falar?: (texto: string) => void;
+  confirmarNumeral?: boolean;
+  respostasTentadas?: readonly unknown[];
   onAnswer: (value: number, action: AcaoVisualAddition) => void;
 }
 
@@ -25,7 +28,7 @@ function asTutorialShow(value: unknown): TutorialShow {
  * Palco F13. A superfície compartilhada continua sendo `VisualAddition`; este
  * componente adiciona apenas a sequência autoral e a observação de processo.
  */
-export function VisualAdditionStage({ spec, mostrar, disabled, falar, onAnswer }: VisualAdditionStageProps) {
+export function VisualAdditionStage({ spec, mostrar, disabled, falar, confirmarNumeral, respostasTentadas, onAnswer }: VisualAdditionStageProps) {
   const [juntou, setJuntou] = useState(false);
   const [usouAjuda, setUsouAjuda] = useState(false);
   const [ultimaResposta, setUltimaResposta] = useState<number | null>(null);
@@ -36,7 +39,6 @@ export function VisualAdditionStage({ spec, mostrar, disabled, falar, onAnswer }
   const tutorial = asTutorialShow(mostrar);
   const fundidoVisualmente = juntou || tutorial.fundirGrupos === true;
   const modo = spec.representacao === "numerais" && extrasContados === null ? "numerals" : "objects";
-  const teclado = useMemo(() => Array.from({ length: spec.tecladoAte }, (_, value) => value), [spec.tecladoAte]);
   const grupoMaior = spec.a > spec.b ? "A" : "B";
   const maior = Math.max(spec.a, spec.b);
   const menor = Math.min(spec.a, spec.b);
@@ -165,20 +167,8 @@ export function VisualAdditionStage({ spec, mostrar, disabled, falar, onAnswer }
 
       {(!spec.troca || trocou) && <fieldset className="w-full max-w-md" disabled={disabled}>
         <legend className="mb-2 text-center text-sm font-bold text-slate-600">Quantos ficam ao todo?</legend>
-        <div className="grid grid-cols-5 gap-1.5 min-[360px]:grid-cols-6 sm:gap-2">
-          {teclado.map(value => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => responder(value)}
-              aria-label={`Responder ${value}`}
-              data-resposta={value}
-              className="min-h-16 rounded-xl border-2 border-slate-300 bg-white text-xl font-black text-slate-900 shadow-sm active:scale-95 focus-visible:outline focus-visible:outline-4 focus-visible:outline-blue-600 disabled:opacity-60 sm:text-2xl"
-            >
-              {value}
-            </button>
-          ))}
-        </div>
+        <TecladoNumerico fim={spec.tecladoAte - 1} formato="somar" disabled={disabled}
+          confirmar={confirmarNumeral} falar={falar} tentadas={respostasTentadas} onResponder={responder} />
       </fieldset>}
     </section>
   );

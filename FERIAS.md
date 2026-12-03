@@ -13,6 +13,8 @@ No **Jardim**, toque em uma atividade, como **Olhômetro Relâmpago**, para come
 
 Em **Trocar grupos**, a criança muda a posição dos mesmos objetos e resolve a conta. O botão **Contar do maior** parte do grupo maior e soma um objeto do grupo menor a cada toque. O exercício apresenta conjuntos pequenos nos primeiros níveis e inclui somas que passam de dez a partir do nível 3. [IES — contagem a partir de uma parcela na adição inicial](https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/WWC2021006-Math-PG.pdf#page=32)
 
+Nos teclados da prática, toque num numeral para ouvir seu nome e no ✓ verde para responder. Você pode ouvir quantos numerais quiser antes de confirmar. Ao chegar ao nível 3 em contagem, experimente **Montar quantidades**. Nessa atividade, a criança ouve o pedido e monta o conjunto com objetos. Os primeiros níveis mostram as vagas. Os seguintes pedem que ela decida quando parar.
+
 O Tutor prioriza as habilidades de quantidade, contagem e parte-todo que preparam as primeiras contas. Essa ordem segue a recomendação de desenvolver número e operações em etapas, começando por conjuntos pequenos. [Teaching Math to Young Children](https://ies.ed.gov/ncee/wwc/practiceguide/18)
 
 **Neste aparelho** indica progresso guardado no navegador. Use o mesmo navegador, endereço e perfil ao voltar. A guia anônima e a limpeza dos dados do site podem apagar esse progresso. Entrar com uma conta é um fluxo separado. A sincronização entre aparelhos e o login Google ficam fora da validação desta entrega.

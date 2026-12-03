@@ -60,6 +60,7 @@ interface Props {
   /** Nome do grupo para leitor de tela. */
   rotuloDoGrupo?: string;
   className?: string;
+  trazerConfirmacaoParaVista?: boolean;
   /** Para grade: `className` não carrega `gridTemplateColumns`. */
   style?: React.CSSProperties;
   /**
@@ -113,6 +114,7 @@ export function AlternativasQueFalam({
   className = "flex flex-wrap justify-center gap-2",
   style,
   renderAlternativa,
+  trazerConfirmacaoParaVista,
 }: Props) {
   const [armada, setArmada] = React.useState<number | string | null>(null);
   /**
@@ -201,9 +203,10 @@ export function AlternativasQueFalam({
       {!disabled && escolhida === null && daArmada && (
         <ConfirmarEscolha
           rotulo={daArmada.rotulo}
-          onOuvirDeNovo={() => dizer(daArmada)}
+          onOuvirDeNovo={falar ? () => dizer(daArmada) : undefined}
           onConfirmar={() => { const v = daArmada.valor; setArmada(null); setUltima(v); onEscolher(v); }}
           onCancelar={() => setArmada(null)}
+          trazerParaVista={trazerConfirmacaoParaVista}
         />
       )}
     </>
