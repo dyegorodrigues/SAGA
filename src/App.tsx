@@ -596,9 +596,11 @@ export default function App() {
     }
 
     const kidProgress = { ...(state.progress[kidId] || {}) };
-    const mother = kidProgress[motherId] ? { ...kidProgress[motherId] } : getProg(kidId, motherId);
-    for (const tag of result.misconceptions) trackMisconception(mother, tag);
-    kidProgress[motherId] = mother;
+    if (result.misconceptions.length) {
+      const mother = kidProgress[motherId] ? { ...kidProgress[motherId] } : getProg(kidId, motherId);
+      for (const tag of result.misconceptions) trackMisconception(mother, tag);
+      kidProgress[motherId] = mother;
+    }
 
     const kidDojo = {
       ...((state.dojoTracks || {})[kidId] || {}),
