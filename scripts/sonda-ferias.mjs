@@ -20,7 +20,18 @@ const keyboard = page => page.getByRole("group", { name: "Teclado", exact: true 
 const uncounted = page => button(page, /ainda não contei/);
 const counted = page => button(page, /já contei:/);
 const answer = (page, number) => button(keyboard(page), String(number));
-const advance = page => button(page, /^(Avançar|Ver Resultado)$/).tap();
+async function advance(page) {
+  const next = button(page, /^(Avançar|Ver Resultado)$/);
+  await next.waitFor();
+  try {
+    await next.tap({ timeout: 1200 });
+  } catch (error) {
+    // Enquanto um alvo fora da área visível rola, a ficha pode avançar sozinha.
+    // A questão seguinte (ou o resultado) continua sendo verificada por quem chamou.
+    if (error.name !== "TimeoutError") throw error;
+    await next.waitFor({ state: "hidden", timeout: 5000 });
+  }
+}
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem("mk-state-v1")));
 
 async function countObjects(page) {
