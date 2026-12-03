@@ -18,6 +18,7 @@ export function emphasisForQuestion(q: Question): string | undefined {
 }
 
 export function QuestionPrompt({ q }: { q: Question }) {
+  if (q.kind === "rapid-fire" && !q.prompt) return <>Quanto dá?</>;
   const emphasis = emphasisForQuestion(q);
   if (!emphasis) return <>{q.prompt}</>;
 
