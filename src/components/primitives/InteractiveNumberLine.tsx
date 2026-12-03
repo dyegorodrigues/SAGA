@@ -370,8 +370,9 @@ export function InteractiveNumberLine({ q, start: _start, end: _end, startPos: _
       <div className="mt-4 flex justify-center h-16">
         {!disabled && (
           <button
+            type="button"
             onClick={() => onAnswer(pos)}
-            className="px-10 py-4 rounded-full text-2xl font-black text-white shadow-md transition-all hover:scale-105 active:scale-95"
+            className="touch-manipulation rounded-full px-10 py-4 text-2xl font-black text-white shadow-md transition-colors active:brightness-90"
             style={{ backgroundColor: tokens.cor.acao.primaria }}
           >
             CONFIRMAR: {pos}

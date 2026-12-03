@@ -141,7 +141,13 @@ try {
         assert.equal(Number(await sapo.getAttribute("data-posicao")), resposta);
         await page.screenshot({ path: join(output, "05-sapinho-encaixado.png") });
         const antesDeConfirmar = await contarFinaisDeAudio();
-        await button(new RegExp(`^confirmar: ${resposta}$`, "i")).tap();
+        // Arrasto e confirmação saem da mesma sessão de toque do Chromium.
+        const confirmar = button(new RegExp(`^confirmar: ${resposta}$`, "i"));
+        await confirmar.scrollIntoViewIfNeeded();
+        const caixa = await confirmar.boundingBox();
+        const ponto = { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 };
+        await toque.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [ponto] });
+        await toque.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         await page.getByText(`Resultado: ${resposta}`, { exact: true }).waitFor();
         await esperarFala(String(resposta), antesDeConfirmar);
       } else {
