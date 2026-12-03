@@ -6,9 +6,9 @@ const dominioJD3 = { acertos: 4, de: 5, sessoes: 2 };
 const dominioF28 = { acertos: 4, de: 4, sessoes: 3 };
 
 const coreografiaJD3 = [
-  { fala: "Aqui cabem dez fichas.", ms: 1400, show: { moldura: { vazia: true } } },
-  { fala: "Olhe os espaços vazios.", ms: 1600, show: { flash: { tenframe: 8, ms: 1600 } } },
-  { fala: "Faltam duas fichas.", ms: 1400, show: { flash: { tenframe: 8 }, preencherFaltantes: 2 } },
+  { fala: "Aqui cabem dez fichas.", show: { moldura: { vazia: true } } },
+  { fala: "Olhe os espaços vazios.", show: { flash: { tenframe: 8, ms: 1600 } } },
+  { fala: "Faltam duas fichas.", show: { flash: { tenframe: 8 }, preencherFaltantes: 2 } },
 ];
 
 const coreografiaBond = [

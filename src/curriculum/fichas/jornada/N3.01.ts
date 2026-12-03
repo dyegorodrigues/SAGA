@@ -42,9 +42,9 @@ export const N3_01: FichaCompetencia = {
         // VisualAddition estreia na Jornada aqui: o primeiro contato ensina
         // a gramática grupo ↔ numeral e depois demonstra a ação de juntar.
         tutorial: [
-          { fala: "Veja este grupo.", ms: 950, show: { destacarGrupo: "A" } },
-          { fala: "Agora, veja o outro grupo.", ms: 1200, show: { destacarGrupo: "B" } },
-          { fala: "Junte os dois grupos.", ms: 1100, show: { fundirGrupos: true } },
+          { fala: "Veja este grupo.", show: { destacarGrupo: "A" } },
+          { fala: "Agora, veja o outro grupo.", show: { destacarGrupo: "B" } },
+          { fala: "Junte os dois grupos.", show: { fundirGrupos: true } },
         ],
       },
       dominio: { acertos: 3, de: 3, sessoes: 2 },

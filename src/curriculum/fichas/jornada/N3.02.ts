@@ -38,12 +38,11 @@ export const N3_02: FichaCompetencia = {
         tutorial: [
           {
             fala: "O xis mostra o que saiu.",
-            ms: 1250,
             show: { alfabetizarModo: "riscar", marcarIndice: 0 },
           },
-          { fala: "Aqui estão todos.", ms: 950, show: { destacarTodos: true } },
-          { fala: "Vou riscar um.", ms: 950, show: { riscar: 0 } },
-          { fala: "Agora é a sua vez.", ms: 1100, show: { pulsarRestantes: true } },
+          { fala: "Aqui estão todos.", show: { destacarTodos: true } },
+          { fala: "Vou riscar um.", show: { riscar: 0 } },
+          { fala: "Agora é a sua vez.", show: { pulsarRestantes: true } },
         ],
       },
       dominio: { acertos: 3, de: 3, sessoes: 2 },
