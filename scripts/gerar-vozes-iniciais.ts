@@ -10,21 +10,25 @@ import { N1_04 } from "../src/curriculum/fichas/jornada/N1.04";
 import { N1_08 } from "../src/curriculum/fichas/jornada/N1.08";
 import { N1_10 } from "../src/curriculum/fichas/jornada/N1.10";
 import { N1_11 } from "../src/curriculum/fichas/jornada/N1.11";
+import { N1_13 } from "../src/curriculum/fichas/jornada/N1.13";
 import { N3_01 } from "../src/curriculum/fichas/jornada/N3.01";
 import { N3_02 } from "../src/curriculum/fichas/jornada/N3.02";
 import { porExtenso } from "../src/curriculum/procedimentos/audioChoiceProcedure";
 import { FALAS } from "../src/curriculum/procedimentos/tenFrameProcedure";
+import { TEMAS_DA_PRODUCAO } from "../src/curriculum/procedimentos/producaoContract";
+import { FALAS as PRODUCAO } from "../src/curriculum/procedimentos/producaoProcedure";
 
 const modelo = process.argv[2];
 if (!modelo) throw new Error("Informe o caminho do modelo Piper pt_BR-cadu-medium.onnx.");
 const raiz = fileURLToPath(new URL("..", import.meta.url));
 const destino = resolve(raiz, "public/vozes");
-const fichas = [N1_01, N1_02, N1_04, N1_08, N1_10, N1_11, N3_01, N3_02];
+const fichas = [N1_01, N1_02, N1_04, N1_08, N1_10, N1_11, N1_13, N3_01, N3_02];
 const falas = new Set<string>([
   "Ops, não é esse. Olha de novo!",
   "Esse já contamos!",
   "Quantos você viu?",
   "Junte os dois grupos. Quantos ficam?",
+  "Toque num número para ouvir. Depois, confirme.",
   "Troque os grupos. Quantos ficam?",
   "Os grupos trocaram de lugar. Quantos ficam?",
   "Comece pelo maior.",
@@ -54,6 +58,14 @@ for (let n = 0; n <= 20; n += 1) {
   falas.add(numero);
   falas.add(numero[0].toUpperCase() + numero.slice(1));
   if (n >= 1 && n <= 10) {
+    for (const tema of TEMAS_DA_PRODUCAO) {
+      falas.add(PRODUCAO.pedido(n, tema.singular, tema.plural, tema.onde));
+      falas.add(PRODUCAO.fecho(n, tema.genero, tema.plural, tema.singular));
+    }
+    for (const genero of ["f", "m"] as const) {
+      falas.add(PRODUCAO.aoEncaixar(n, genero).replace(/\.\.\.$/, ""));
+      falas.add(PRODUCAO.excesso(n, genero));
+    }
     const contagem = Array.from({ length: n }, (_, i) => porExtenso(i + 1)).join(", ");
     falas.add(`${contagem}. ${numero[0].toUpperCase() + numero.slice(1)}!`);
     falas.add(`Risque ${n}. Quantos sobraram?`);
