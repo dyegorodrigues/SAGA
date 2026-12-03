@@ -26,6 +26,9 @@
  * missão. Ver `corpusDaVoz.test.tsx`.
  */
 import { chaveDaFala, textoFalado } from "./chaveDaFala";
+import vozesIniciais from "./vozes-iniciais.json";
+
+const falasCadu = new Set(vozesIniciais);
 
 /** Onde o pacote é servido. Respeita o `base` do Vite (o app vive num subcaminho). */
 export function pastaDasVozes(): string {
@@ -45,7 +48,9 @@ export const EXTENSAO_DA_VOZ = "mp3";
 
 /** O arquivo desta fala, exista ele ou não. */
 export function caminhoDaVoz(texto: string): string {
-  return `${pastaDasVozes()}${chaveDaFala(texto)}.${EXTENSAO_DA_VOZ}`;
+  const chave = chaveDaFala(texto);
+  const prefixo = falasCadu.has(chave) ? "cadu-" : "";
+  return `${pastaDasVozes()}${prefixo}${chave}.${EXTENSAO_DA_VOZ}`;
 }
 
 let indice: Set<string> | null = null;
@@ -77,8 +82,9 @@ export function carregarVozes(): Promise<Set<string>> {
 /** Já dá para saber se esta fala tem áudio gravado? */
 export function temVozNativa(texto: string): boolean {
   const limpo = textoFalado(texto);
-  if (!limpo || !indice) return false;
-  return indice.has(chaveDaFala(limpo));
+  if (!limpo) return false;
+  const chave = chaveDaFala(limpo);
+  return falasCadu.has(chave) || indice?.has(chave) === true;
 }
 
 /** Quantas falas o pacote traz. Zero significa pacote ausente ou ainda não carregado. */

@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chaveDaFala, textoFalado } from "./chaveDaFala";
+import vozesIniciais from "./vozes-iniciais.json";
 
 /**
  * O corpus da voz — tudo que o app pode dizer em voz alta.
@@ -56,6 +57,7 @@ import { GameLoopExerciseRenderer } from "../components/gameloop/GameLoopExercis
 const CAMINHO = resolve(__dirname, "corpus-da-voz.json");
 const INDICE = resolve(__dirname, "..", "..", "public", "vozes", "indice.json");
 const NIVEIS = [1, 2, 3, 4, 5];
+const cadu = new Set(vozesIniciais);
 /**
  * Sorteios por nível.
  *
@@ -186,7 +188,7 @@ describe("o corpus da voz", () => {
 
     const corpus = new Set<string>(JSON.parse(readFileSync(CAMINHO, "utf8")));
     const fixas = encontradas.filter(t => !temNumero(t));
-    const faltando = fixas.filter(t => !corpus.has(t));
+    const faltando = fixas.filter(t => !corpus.has(t) && !cadu.has(chaveDaFala(t)));
 
     /*
      * Por que uma tolerância, e por que ela é pequena.
@@ -218,6 +220,11 @@ describe("o corpus da voz", () => {
       ].join("\n"),
     ).toBe(true);
   }, 600000);
+
+  it("todo clipe anunciado pela voz inicial está no pacote", () => {
+    const pasta = resolve(__dirname, "..", "..", "public", "vozes");
+    expect(vozesIniciais.filter(chave => !existsSync(resolve(pasta, `cadu-${chave}.mp3`)))).toEqual([]);
+  });
 
   it("o corpus não está vazio nem encolheu para um punhado", () => {
     // Prova de vida: um corpus vazio faria o teste acima passar calado.
