@@ -336,6 +336,7 @@ export function InteractiveNumberLine({ q, start: _start, end: _end, startPos: _
   const end = _end ?? q?.nlEnd ?? 10;
   const sp = _startPos ?? q?.nlStartPos;
   const [pos, setPos] = useState(sp !== undefined ? sp : start);
+  const confirmacaoPorToque = useRef<{ id: number; x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (!disabled) setPos(sp !== undefined ? sp : start);
@@ -351,6 +352,21 @@ export function InteractiveNumberLine({ q, start: _start, end: _end, startPos: _
     if (!rect.width) return;
     const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     escolher(start + Math.round(pct * (end - start)));
+  }
+
+  // Após um arrasto o Chromium pode entregar touchend no botão sem gerar click.
+  // A confirmação por toque só vale se foi iniciada ali e o dedo permaneceu parado.
+  function registrarToque(event: React.TouchEvent<HTMLButtonElement>) {
+    const dedo = event.touches[0];
+    confirmacaoPorToque.current = event.touches.length === 1
+      ? { id: dedo.identifier, x: dedo.clientX, y: dedo.clientY }
+      : null;
+  }
+
+  function verificarToque(dedo: React.Touch | undefined) {
+    const inicio = confirmacaoPorToque.current;
+    return dedo !== undefined && inicio?.id === dedo.identifier
+      && Math.hypot(dedo.clientX - inicio.x, dedo.clientY - inicio.y) < 10;
   }
 
   return (
@@ -372,6 +388,18 @@ export function InteractiveNumberLine({ q, start: _start, end: _end, startPos: _
           <button
             type="button"
             onClick={() => onAnswer(pos)}
+            onTouchStart={registrarToque}
+            onTouchMove={event => {
+              if (!verificarToque(event.touches[0])) confirmacaoPorToque.current = null;
+            }}
+            onTouchCancel={() => { confirmacaoPorToque.current = null; }}
+            onTouchEnd={event => {
+              const toqueValido = verificarToque(event.changedTouches[0]);
+              confirmacaoPorToque.current = null;
+              if (!toqueValido || event.touches.length !== 0 || !event.cancelable) return;
+              event.preventDefault();
+              onAnswer(pos);
+            }}
             className="touch-manipulation rounded-full px-10 py-4 text-2xl font-black text-white shadow-md transition-colors active:brightness-90"
             style={{ backgroundColor: tokens.cor.acao.primaria }}
           >

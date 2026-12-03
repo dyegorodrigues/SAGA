@@ -41,7 +41,7 @@
   "src/components/primitives/EmojiRowStage.tsx": 271,
   "src/components/primitives/FazerDezStage.tsx": 30,
   "src/components/primitives/GrandezaStage.tsx": 20,
-  "src/components/primitives/InteractiveNumberLine.tsx": 25,
+  "src/components/primitives/InteractiveNumberLine.tsx": 27,
   "src/components/primitives/MaoDeDedos.tsx": 74,
   "src/components/primitives/ModeloDeArea.tsx": 86,
   "src/components/primitives/Moedas.tsx": 28,
