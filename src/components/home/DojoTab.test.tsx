@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { DojoTrackState, Progress } from "../../types";
 import { DojoTab } from "./DojoTab";
 
@@ -62,24 +62,31 @@ describe("P8 — DojoTab consome o Jardim real", () => {
   it("abre o jogo inicial e libera o desafio quando a mesma habilidade atinge nível 3", () => {
     const onPractice = vi.fn();
     const onGardenTrack = vi.fn();
+    const onSenseiAuto = vi.fn();
     const onOpenPicker = vi.fn();
-    const props = { onPractice, onGardenTrack, onOpenPicker, onMixed: vi.fn() };
+    const props = { onPractice, onGardenTrack, onOpenPicker, onSenseiAuto, onMixed: vi.fn() };
     const { rerender } = render(<DojoTab {...props} prog={{}} />);
     fireEvent.click(screen.getByRole("button", { name: "Olhômetro Relâmpago, nível 1 de 5" }));
-    expect(onPractice).toHaveBeenCalledWith("pratica-olhometro", 1);
+    expect(onPractice).toHaveBeenCalledWith("pratica-olhometro", 1, undefined);
+    fireEvent.click(screen.getByLabelText("Escolher nível de Olhômetro Relâmpago"));
+    fireEvent.click(screen.getByRole("button", { name: "Olhômetro Relâmpago, nível 1" }));
+    expect(onPractice).toHaveBeenLastCalledWith("pratica-olhometro", 1, "review");
+    expect(screen.queryByRole("button", { name: "Olhômetro Relâmpago, nível 2" })).toBeNull();
     expect(onGardenTrack).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Dojo do Sensei" }));
-    fireEvent.click(screen.getByRole("button", { name: /Templo da Adição/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Templo da Adição/ }));
     expect(onPractice).toHaveBeenLastCalledWith("pratica-somar", 1);
     rerender(<DojoTab {...props} prog={{ "pratica-olhometro": P(2, 3), "pratica-somar": P(2, 3) }} />);
-    fireEvent.click(screen.getByRole("button", { name: /Templo da Adição/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Templo da Adição/ }));
+    expect(onSenseiAuto).toHaveBeenCalledWith(expect.objectContaining({ id: "dojo_add" }), 1);
+    fireEvent.click(screen.getByRole("button", { name: "Escolher nível de Templo da Adição" }));
     expect(onOpenPicker).toHaveBeenCalledWith(expect.objectContaining({ id: "dojo_add" }));
     fireEvent.click(screen.getByRole("button", { name: "Jardim" }));
     fireEvent.click(screen.getByRole("button", { name: "Olhômetro Relâmpago, degrau 1 de 5" }));
     expect(onGardenTrack).toHaveBeenCalledWith(expect.objectContaining({ id: "JD1" }), 1);
     fireEvent.click(screen.getByLabelText("Escolher nível de Olhômetro Relâmpago"));
     fireEvent.click(screen.getByRole("button", { name: "Olhômetro Relâmpago, nível 1" }));
-    expect(onPractice).toHaveBeenLastCalledWith("pratica-olhometro", 1);
+    expect(onPractice).toHaveBeenLastCalledWith("pratica-olhometro", 1, "review");
   });
 
   it("mostra exatamente as cinco trilhas JD implementadas, não a lista CRA da Jornada", () => {
@@ -110,7 +117,7 @@ describe("P8 — DojoTab consome o Jardim real", () => {
     expect((locked as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("maxLvl 3 abre a trilha e clicar inicia o degrau salvo, sem seletor manual", () => {
+  it("maxLvl 3 abre a trilha, preserva o degrau salvo e permite rever um degrau alcançado", () => {
     const onGardenTrack = renderGarden(
       { "N1.03": P(1, 3) },
       {
@@ -130,7 +137,9 @@ describe("P8 — DojoTab consome o Jardim real", () => {
     expect(onGardenTrack).toHaveBeenCalledTimes(1);
     expect(onGardenTrack.mock.calls[0][0].id).toBe("JD1");
     expect(onGardenTrack.mock.calls[0][1]).toBe(4);
-    expect(screen.queryByLabelText(/Escolher nível de Jardim/)).toBeNull();
+    fireEvent.click(screen.getByLabelText("Escolher degrau de Olhômetro Relâmpago"));
+    fireEvent.click(screen.getByRole("button", { name: "Olhômetro Relâmpago, degrau 2" }));
+    expect(onGardenTrack).toHaveBeenLastCalledWith(expect.objectContaining({ id: "JD1" }), 2, "review");
   });
 
   it("estatísticas do Jardim vêm de dojoTracks, não dos totais da Jornada", () => {
@@ -150,9 +159,10 @@ describe("P8 — DojoTab consome o Jardim real", () => {
         },
       },
     );
-    expect(screen.getByText("4")).toBeTruthy();
-    expect(screen.getByText("75%")).toBeTruthy();
-    expect(screen.getByText("1/5")).toBeTruthy();
+    const resumo = within(screen.getByRole("region", { name: "Seu Jardim" }));
+    expect(resumo.getByText("4")).toBeTruthy();
+    expect(resumo.getByText("75%")).toBeTruthy();
+    expect(resumo.getByText("1/5")).toBeTruthy();
   });
 
   it("mastered aparece como conquista e não força o currentStep a voltar ao topo", () => {

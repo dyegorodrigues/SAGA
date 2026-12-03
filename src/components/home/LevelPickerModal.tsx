@@ -12,6 +12,7 @@ import { Icone, ICONE_DA_ILHA } from "../icones/Icone";
 interface LevelPickerModalProps {
   pickerTrack: Track;
   prog: Record<string, Progress>;
+  currentLevel?: number;
   onClose: () => void;
   onTrackLvl: (t: Track, lvl: number) => void;
   onTrack?: (t: Track) => void;
@@ -20,7 +21,7 @@ interface LevelPickerModalProps {
 const dojoTempleId = (id: string): SenseiDojoTempleId | undefined =>
   id in SENSEI_DOJO_LEVEL_POLICIES ? id as SenseiDojoTempleId : undefined;
 
-export function LevelPickerModal({ pickerTrack, prog, onClose, onTrackLvl, onTrack }: LevelPickerModalProps) {
+export function LevelPickerModal({ pickerTrack, prog, currentLevel, onClose, onTrackLvl, onTrack }: LevelPickerModalProps) {
   // A escada vem do CURRÍCULO, não do array de rótulos. Derivá-la dos rótulos
   // fazia a tela oferecer 4 de 5 degraus em todas as competências, escondendo
   // justamente o quinto — onde a coroa é decidida.
@@ -48,7 +49,8 @@ export function LevelPickerModal({ pickerTrack, prog, onClose, onTrackLvl, onTra
   const dojoAutoBlocked = dojoCeiling !== undefined && dojoCeiling < 1;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div role="dialog" aria-label={`Níveis de ${pickerTrack.name}`} aria-modal="true"
+      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white card-block border-4 p-6 max-w-sm w-full shadow-2xl relative mk-pop select-none flex flex-col max-h-[90vh]" style={{ borderColor: pickerTrack.color }}>
         <button
           aria-label="Fechar"
@@ -100,7 +102,7 @@ export function LevelPickerModal({ pickerTrack, prog, onClose, onTrackLvl, onTra
             style={{ fontFamily: FONT }}
           >
             <Icone nome="estrela" tamanho={20} />
-            {dojoAutoBlocked ? "Treino automático ainda bloqueado" : "Treino Inteligente (Automático)"}
+            {dojoAutoBlocked ? "Treino automático ainda bloqueado" : "Continuar no automático"}
           </button>
         )}
 
@@ -108,7 +110,7 @@ export function LevelPickerModal({ pickerTrack, prog, onClose, onTrackLvl, onTra
           {levels.map((lvl) => {
             const locked = lvl > ceiling;
             const won = dojoCeiling !== undefined ? lvl <= dojoCeiling : lvl <= (p.maxLvl || p.lvl || 1);
-            const atual = dojoCeiling === undefined && lvl === p.lvl;
+            const atual = !locked && lvl === (currentLevel ?? p.lvl);
             return (
               <button
                 key={lvl}

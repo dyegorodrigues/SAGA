@@ -38,3 +38,7 @@ export function nivelDaPratica(level?: number): number {
   return typeof level === "number" && Number.isFinite(level)
     ? Math.max(1, Math.min(5, Math.round(level))) : 1;
 }
+
+export function nivelDeRetomada(prog: Pick<Progress, "lvl" | "bad">): number | undefined {
+  return prog.lvl > 1 && prog.bad > 0 ? prog.lvl - 1 : undefined;
+}

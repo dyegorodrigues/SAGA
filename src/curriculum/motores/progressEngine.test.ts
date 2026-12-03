@@ -51,6 +51,17 @@ describe("progressEngine", () => {
     expect(erro.transition).toBeNull();
   });
 
+  it("prática automática recua após três questões recuperadas e preserva acertos e nível conquistado", () => {
+    const mode = { kind: "practice" } as const;
+    const attempt = { durationMs: 2000, helpUsed: false, isReview: false, practiceDay: "2026-07-01" };
+    const before = progress({ lvl: 3, maxLvl: 3, bad: 2 });
+    const assisted = applyJourneyAnswer(before, true, false, { ...attempt, helpUsed: true }, mode);
+    expect(assisted.transition).toBeNull();
+    const recovered = applyJourneyAnswer(before, true, false, { ...attempt, recoveredAfterError: true }, mode);
+    expect(recovered.transition).toEqual({ type: "level-down", level: 2 });
+    expect(recovered.progress).toMatchObject({ lvl: 2, maxLvl: 3, ok: 1, bad: 0, streak: 0 });
+  });
+
   it("keeps warmup errors from increasing frustration", () => {
     const result = applyJourneyAnswer(progress({ lvl: 3, streak: 2, bad: 2 }), false, true);
 

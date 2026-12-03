@@ -143,14 +143,15 @@ export function applyJourneyAnswer(
     return { progress: protectConceptualStreak(progress), transition };
   }
 
+  const praticaComErro = mode.kind === "practice" && normalizedAttempt?.recoveredAfterError === true;
   if (right) {
     progress.ok += 1;
     progress.maxLvl = Math.max(progress.maxLvl || 1, progress.lvl);
     // No treino livre, ver a demonstração ou corrigir um erro vale prática.
     // A dificuldade só sobe depois de uma sequência que a criança fez sozinha.
-    const praticaComApoio = mode.kind === "practice" && (normalizedAttempt?.helpUsed || normalizedAttempt?.recoveredAfterError);
+    const praticaComApoio = praticaComErro || (mode.kind === "practice" && normalizedAttempt?.helpUsed);
     progress.streak = praticaComApoio ? 0 : progress.streak + 1;
-    progress.bad = 0;
+    if (!praticaComErro) progress.bad = 0;
 
     const streakToLevel = mode.kind === "rescue" ? 2 : 3;
     const levelCeiling = mode.kind === "rescue" ? mode.requiredLevel || 3 : 5;
@@ -162,13 +163,14 @@ export function applyJourneyAnswer(
     }
   } else {
     progress.streak = 0;
-    if (!isWarmup) {
-      progress.bad += 1;
-      if (progress.bad >= 3 && progress.lvl > 1) {
-        progress.lvl -= 1;
-        progress.bad = 0;
-        transition = { type: "level-down", level: progress.lvl };
-      }
+  }
+
+  if (praticaComErro || (!right && !isWarmup)) {
+    progress.bad += 1;
+    if (progress.bad >= 3 && progress.lvl > 1) {
+      progress.lvl -= 1;
+      progress.bad = 0;
+      transition = { type: "level-down", level: progress.lvl };
     }
   }
 

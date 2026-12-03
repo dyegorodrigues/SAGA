@@ -81,18 +81,19 @@ try {
     }
   }
 
-  async function jogarOlhometro(pularAula = false) {
+  async function jogarOlhometro(pularAula = false, total = 4, resumo) {
     if (pularAula) await button("Agora eu tento").tap();
     const relance = page.getByRole("group", { name: "a área do relance" }).locator("[data-marked]");
     const alternativas = page.getByRole("group", { name: "Alternativas" });
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < total; i += 1) {
       await relance.first().waitFor();
       const n = await relance.count();
       assert.ok(n > 0);
       await alternativas.getByRole("button", { name: String(n), exact: true }).tap();
       await button(/^confirmar:/i).tap();
-      await avancar(i === 3);
+      await avancar(i === total - 1);
     }
+    if (resumo) await page.getByText(resumo, { exact: true }).waitFor();
     await button(/Ver Outros Jogos/i).tap();
     await button("Dojo").tap();
   }
@@ -141,6 +142,7 @@ try {
         await page.screenshot({ path: join(output, "05-sapinho-encaixado.png") });
         const antesDeConfirmar = await contarFinaisDeAudio();
         await button(new RegExp(`^confirmar: ${resposta}$`, "i")).tap();
+        await page.getByText(`Resultado: ${resposta}`, { exact: true }).waitFor();
         await esperarFala(String(resposta), antesDeConfirmar);
       } else {
         // Os botões de marca atendem teclado. O toque físico vem pela superfície.
@@ -164,6 +166,13 @@ try {
   await button(/Iara Teste/).tap();
   await button("Dojo").tap();
   await button("Jardim").tap();
+  const niveisSomar = page.getByLabel("Escolher nível de Somar");
+  await niveisSomar.tap();
+  assert.ok(await button("Somar, nível 1").isVisible());
+  assert.equal(await button("Somar, nível 2").count(), 0);
+  assert.ok(await button("Continuar no automático em Somar").isVisible());
+  await page.screenshot({ path: join(output, "07-niveis-desde-o-inicio.png") });
+  await niveisSomar.tap();
   await jogarPasso(1);
   const antecessor = await jogarPasso(2);
   assert.ok(antecessor >= 1);
@@ -174,10 +183,15 @@ try {
   await jogarOlhometro(true);
   await button("Olhômetro Relâmpago, nível 2 de 5").tap();
   await jogarOlhometro();
-  await button("Olhômetro Relâmpago, degrau 1 de 5").tap();
-  await button("Sair da missão").waitFor();
-  await button("Sair da missão").tap();
-  await button("Dojo").tap();
+  await page.getByLabel("Escolher degrau de Olhômetro Relâmpago").tap();
+  await button("Olhômetro Relâmpago, degrau 1").tap();
+  await jogarOlhometro(false, 8, "Revisão do degrau 1");
+  const jardim = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("mk-state-v1"));
+    return saved.dojoTracks[saved.kids[0].id].JD1;
+  });
+  assert.equal(jardim.currentStep, 1);
+  assert.equal(jardim.goodRounds, 0);
 
   await button("Dojo do Sensei").tap();
   await button(/Templo da Adição.*Jogar com figuras/).tap();
@@ -201,12 +215,12 @@ try {
   await button(/Ver Outros Jogos/i).tap();
   await button("Dojo").tap();
   await button("Dojo do Sensei").tap();
-  await button(/Templo da Adição/).tap();
+  await button("Escolher nível de Templo da Adição").tap();
   await button(/Nível 1\b.*Até 5/).waitFor();
   assert.ok(await button(/Nível 1\b.*Até 5/).isEnabled());
   assert.ok(await button(/Nível 3\b.*Amigos do 10/).isDisabled());
   await page.screenshot({ path: join(output, "02-templo-liberado.png") });
-  await button(/Nível 1\b.*Até 5/).tap();
+  await button("Continuar no automático").tap();
   const dojoConta = page.locator("[data-dojo-conta]");
   const termos = (await dojoConta.innerText()).match(/\d+/g).map(Number);
   const totalDojo = termos[0] + termos[1];
@@ -225,6 +239,27 @@ try {
   await esperarFala(String(totalDojo), antesDoResultado);
   assert.match(await dojoConta.innerText(), new RegExp(`= ${totalDojo}$`));
   await page.waitForFunction(() => document.querySelector("[data-dojo-conta]")?.textContent.endsWith("?"));
+
+  async function terminarRodadaDojo(primeiro) {
+    for (let i = primeiro; i < 10; i += 1) {
+      const [a, b] = (await dojoConta.innerText()).match(/\d+/g).map(Number);
+      const resposta = a + b;
+      await alternativasDojo.getByRole("button", { name: String(resposta), exact: true }).tap();
+      await button(`Confirmar: ${resposta}`).tap();
+      await avancar(i === 9);
+    }
+  }
+  await terminarRodadaDojo(1);
+  await page.getByText("Treino automático · Nível 1", { exact: true }).waitFor();
+  await button("Jogar de novo").tap();
+  await terminarRodadaDojo(0);
+  await page.getByText("Treino automático · Nível 2", { exact: true }).waitFor();
+  await button(/Ver Outros Jogos/i).tap();
+  await button("Dojo").tap();
+  await button("Escolher nível de Templo da Adição").tap();
+  await button(/Nível 1\b.*Até 5/).tap();
+  const contaRevisao = (await dojoConta.innerText()).match(/\d+/g).map(Number);
+  assert.ok(contaRevisao[0] + contaRevisao[1] <= 5);
   await button("Sair da missão").tap();
   await button("Dojo").tap();
 
@@ -253,6 +288,7 @@ try {
   await button(/Iara Teste/).tap();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("mk-state-v1")));
   const prog = saved.progress[saved.kids[0].id];
+  assert.equal(saved.dojoTracks[saved.kids[0].id].dojo_add.currentStep, 2);
   assert.equal(prog["pratica-olhometro"].maxLvl, 3);
   assert.equal(prog["pratica-somar"].maxLvl, 3);
   assert.equal(prog["pratica-trocar"].streak, 0);

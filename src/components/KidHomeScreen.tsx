@@ -20,7 +20,7 @@ import { prescribeCausalJardim } from "../curriculum/motores/jardimCausalPrescri
 import { chooseSenseiEntry } from "../curriculum/motores/senseiOrchestrator";
 import { prescribeSenseiDojo } from "../curriculum/motores/senseiDojoPrescription";
 import { canBuildMixedChallenge } from "../curriculum/motores/mixedChallenge";
-import type { SenseiDojoSessionSource } from "../curriculum/motores/senseiDojoPolicy";
+import { resolveSenseiDojoState, senseiDojoTempleById } from "../curriculum/motores/senseiDojoSession";
 import { localDay } from "../utils/migrator";
 
 interface KidHomeProps {
@@ -29,8 +29,8 @@ interface KidHomeProps {
   coins: number;
   streak: number;
   albumCount: number;
-  /** iniciar a trilha num nível escolhido a dedo (seletor 🎯) */
-  onTrackLvl: (t: Track, lvl: number, dojoSource?: SenseiDojoSessionSource) => void;
+  /** Abre a trilha pelo automático ou mantém o nível escolhido durante a rodada. */
+  onTrackLvl: (t: Track, lvl?: number, modo?: "prescribed" | "review") => void;
   onMixed: () => void;
   /** ▶️ AULA DO DIA 📚: a missão prescrita pelo Sensei */
   onAula: () => void;
@@ -118,6 +118,10 @@ export function KidHomeScreen({
   const [activeShellTab, setActiveShellTab] = useState<"sensei" | "jornada" | "dojo" | "oficina" | "perfil">(() => (window.localStorage.getItem("mk-active-tab") || "sensei") as any);
   React.useEffect(() => { window.localStorage.setItem("mk-active-tab", activeShellTab); }, [activeShellTab]);
   const [pickerTrack, setPickerTrack] = useState<Track | null>(null);
+  const pickerTemple = senseiDojoTempleById(pickerTrack?.id);
+  const pickerTempleState = pickerTemple
+    ? resolveSenseiDojoState(pickerTemple, prog, kidDojoTracks[pickerTemple.id]).state
+    : undefined;
 
   // Wardrobe states
   const [showWardrobe, setShowWardrobe] = useState(false);
@@ -196,10 +200,11 @@ export function KidHomeScreen({
             prog={prog}
             dojoTracks={kidDojoTracks}
             mixedAvailable={mixedAvailable}
-            onGardenTrack={(track, currentStep) => onTrackLvl(track, currentStep)}
-            onPractice={(id, level) => {
+            onGardenTrack={onTrackLvl}
+            onSenseiAuto={(track, step) => onTrackLvl(track, step, "prescribed")}
+            onPractice={(id, level, modo) => {
               const track = praticaInicial(id);
-              if (track) onTrackLvl(track, level);
+              if (track) onTrackLvl(track, level, modo);
             }}
             onMixed={onMixed}
             onOpenPicker={setPickerTrack}
@@ -249,8 +254,12 @@ export function KidHomeScreen({
         <LevelPickerModal
           pickerTrack={pickerTrack}
           prog={prog}
+          currentLevel={pickerTempleState?.currentStep}
           onClose={() => setPickerTrack(null)}
-          onTrackLvl={onTrackLvl}
+          onTrackLvl={(track, level) => onTrackLvl(track, level, "review")}
+          onTrack={track => pickerTempleState
+            ? onTrackLvl(track, pickerTempleState.currentStep, "prescribed")
+            : onTrackLvl(track)}
         />
       )}
 

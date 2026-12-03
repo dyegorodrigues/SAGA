@@ -36,12 +36,12 @@ import { dojo_add } from "./curriculum/fichas/dojo/sensei/dojo_add";
 import { dojo_sub } from "./curriculum/fichas/dojo/sensei/dojo_sub";
 import { dojo_mul } from "./curriculum/fichas/dojo/sensei/dojo_mul";
 import { dojo_div } from "./curriculum/fichas/dojo/sensei/dojo_div";
-import { senseiDojoTempleById, senseiDojoTrack } from "./curriculum/motores/senseiDojoSession";
+import { resolveSenseiDojoState, senseiDojoTempleById, senseiDojoTrack } from "./curriculum/motores/senseiDojoSession";
 import type { SenseiDojoSessionSource } from "./curriculum/motores/senseiDojoPolicy";
 const dojoTracks = [dojo_add, dojo_sub, dojo_mul, dojo_div];
 import { buildDojoTrack } from "./utils/dojoMode";
 import { praticaInicial } from "./curriculum/motores/praticaInicial";
-import { baseDaFluencia, nivelDaPratica } from "./curriculum/motores/praticaCatalogo";
+import { baseDaFluencia } from "./curriculum/motores/praticaCatalogo";
 import { buildAulaTrack } from "./curriculum/motores/composer";
 import { buildMatriculaTrack, seedFromResults } from "./utils/matricula";
 import { saveStateToCloud, loadStateFromCloud, getCurrentUserEmail, logoutUser, auth } from "./lib/firebase";
@@ -173,7 +173,7 @@ export default function App() {
     kid?: string;
     track?: string;
     lvl?: number;
-    practiceReview?: boolean;
+    fixedReviewLevel?: number;
     dojoSource?: SenseiDojoSessionSource;
     rescue?: { requiredLevel: number; questionBudget: number };
   }>({ name: "loading" });
@@ -746,9 +746,10 @@ export default function App() {
             albumCount={albumOf(screen.kid!).length}
             onBack={() => setScreen({ name: "pick" })}
             onAlbum={() => setScreen({ name: "album", kid: screen.kid })}
-            onTrackLvl={(t, lvl, dojoSource) => setScreen({
-              name: "game", kid: screen.kid, track: t.id, lvl, dojoSource,
-              practiceReview: t.id.startsWith("pratica-") && lvl !== nivelDaPratica(getProg(screen.kid!, t.id).lvl),
+            onTrackLvl={(t, lvl, modo) => setScreen({
+              name: "game", kid: screen.kid, track: t.id, lvl,
+              dojoSource: modo === "prescribed" ? modo : undefined,
+              fixedReviewLevel: modo === "review" ? lvl : undefined,
             })}
             onMixed={() => {
               setScreen({ name: "game", kid: screen.kid, track: "mista" });
@@ -793,6 +794,12 @@ export default function App() {
           const prescribedDojoTemple = screen.dojoSource === "prescribed"
             ? senseiDojoTempleById(screen.track)
             : undefined;
+          const senseiAutoLevel = prescribedDojoTemple
+            ? resolveSenseiDojoState(
+                prescribedDojoTemple, state.progress[kidObj.id] || {},
+                state.dojoTracks?.[kidObj.id]?.[prescribedDojoTemple.id],
+              ).state.currentStep
+            : undefined;
           const pratica = praticaInicial(screen.track);
           const gameTrack = pratica ?? (jardimConfig
             ? jardimTrack(jardimConfig)
@@ -829,13 +836,14 @@ export default function App() {
                 ? jardimProgressProjection(jardimState)
                 : screen.rescue
                   ? { ...getProg(screen.kid!, screen.track!), streak: 0 }
-                  : screen.lvl && !screen.practiceReview
+                  : screen.lvl && !screen.fixedReviewLevel
                     ? { ...getProg(screen.kid!, screen.track!), lvl: screen.lvl }
                     : getProg(screen.kid!, screen.track!)}
               exactLvl={!!jardimState || !!screen.rescue || !!screen.lvl || !!screen.dojoSource || screen.track === "aula" || screen.track === "matricula"} // sequências puras: sem banco/aquecimento por cima
               rescue={jardimState ? undefined : screen.rescue}
               progressionMode={pratica ? "practice" : jardimState ? "garden" : "journey"}
-              practiceReviewLevel={screen.practiceReview ? screen.lvl : undefined}
+              fixedReviewLevel={screen.fixedReviewLevel}
+              senseiAutoLevel={senseiAutoLevel}
               gardenState={jardimState || undefined}
               sound={sound}
               onToggleSound={toggleSound}

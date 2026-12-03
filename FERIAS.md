@@ -7,9 +7,11 @@
 3. No perfil de **1º ano**, experimente **Começar Sondagem**. É uma atividade curta de entrada. Ao terminar, o Tutor indica o próximo passo. O nível é calculado por habilidade, a partir das respostas independentes.
 4. Terminada a missão, toque em **Ver Outros Jogos**. A gravação é automática. Volte à lista de perfis para trocar de criança.
 
-A Jornada ensina os conceitos com objetos, representações e numerais. No **Tutor** e no **Dojo**, **Contar**, **Somar**, **Subtrair** e **Trocar grupos** abrem rodadas de quatro exercícios. Cada treino tem cinco níveis e sobe com três acertos independentes seguidos. Toque em **Níveis** para rever um nível já alcançado e retomar depois do ponto atual.
+A Jornada ensina os conceitos com objetos, representações e numerais. No **Tutor** e no **Dojo**, **Contar**, **Somar**, **Subtrair** e **Trocar grupos** abrem rodadas de quatro exercícios. Toque no cartão para continuar no automático ou use **Níveis** para escolher um nível fixo, inclusive o nível 1. A revisão fica naquele nível até o fim da rodada. O automático sobe com três acertos independentes seguidos e pode voltar um passo se as tentativas mostrarem dificuldade repetida. Uma rodada nova pode começar com uma questão do degrau anterior para retomar a ideia.
 
 No **Jardim**, toque em uma atividade, como **Olhômetro Relâmpago**, para começar do nível 1. No **Dojo do Sensei**, os Templos de Adição e Subtração também levam ao treino com figuras desde o início. Alcançar o nível 3 da mesma habilidade pela prática ou pela Jornada libera o primeiro desafio de fluência correspondente.
+
+Depois de liberar o desafio do **Jardim**, use **Degraus** para rever um degrau alcançado. Nos **Templos** do Sensei, o cartão continua o treino automático e **Níveis** abre as faixas que a criança já tem base para praticar.
 
 Em **Jardim → O Passo Seguinte**, a criança toca num número ou arrasta o sapinho até ele. A pergunta fala o número de partida. No nível 3, a criança escolhe o numeral sem a reta. Em **Somar** e **Subtrair**, as figuras apoiam as primeiras rodadas e dão lugar à conta escrita nos níveis seguintes. No último nível, fica a conta com numerais.
 

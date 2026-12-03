@@ -10,15 +10,16 @@ import type { Kid, Progress, Question, Track } from "../types";
 const kid: Kid = { id: "teste", name: "Teste", avatar: "🦊", grade: "ano1", age: 7, theme: "classico" };
 const progress: Progress = { lvl: 1, streak: 0, bad: 0, stars: 0, ok: 0, tot: 0, bank: [], mast: 0 };
 
-function abrirMissao(questoes: Question[], initialProgress = progress) {
-  const totalQ = questoes.length;
+function abrirMissao(questoes: Question[] | Track["gen"], initialProgress = progress, config?: { practice: true; fixedReviewLevel?: number }) {
+  const totalQ = Array.isArray(questoes) ? questoes.length : 4;
   const commit = vi.fn();
   const track: Track = {
     id: "teste-matematica", name: "Matemática", icon: "🔢", color: "#000", dark: "#000", totalQ,
-    gen: () => questoes.shift()!,
+    gen: Array.isArray(questoes) ? () => questoes.shift()! : questoes,
   };
   const view = render(<GameLoop kid={kid} track={track} prog0={initialProgress} sound={false} exactLvl
-    stage={0} onToggleSound={() => {}} onCommit={commit} onExit={() => {}} onAlbum={() => {}} />);
+    stage={0} onToggleSound={() => {}} onCommit={commit} onExit={() => {}} onAlbum={() => {}}
+    progressionMode={config?.practice ? "practice" : undefined} fixedReviewLevel={config?.fixedReviewLevel} />);
   return { view, commit };
 }
 
@@ -119,4 +120,26 @@ it("mede a fluência do Sensei até a escolha confirmada e permite corrigir um e
   } finally {
     vi.useRealTimers();
   }
+});
+
+it.each([undefined, 3])("mantém a retomada adaptativa separada da escolha fixa %s", fixedReviewLevel => {
+  const { view, commit } = abrirMissao(level => ({
+    kind: "rapid-fire",
+    prompt: "",
+    expr: `${level} + 1 = ?`,
+    answer: level + 1,
+    options: [level, level + 1, level + 2].map(value => ({ value, label: String(value) })),
+  }), { ...progress, lvl: 3, maxLvl: 3, streak: 2, bad: 1 }, { practice: true, fixedReviewLevel });
+
+  const primeiro = fixedReviewLevel ?? 2;
+  expect(view.getByText(`${primeiro} + 1 = ?`)).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: String(primeiro + 1) }));
+  fireEvent.click(view.getByRole("button", { name: `Confirmar: ${primeiro + 1}` }));
+  expect(commit.mock.calls[0][0]).toMatchObject({ lvl: 3, maxLvl: 3, streak: 2, bad: 1, ok: 1 });
+  fireEvent.click(view.getByRole("button", { name: "Avançar" }));
+  expect(view.getByText("3 + 1 = ?")).toBeTruthy();
+
+  fireEvent.click(view.getByRole("button", { name: "4" }));
+  fireEvent.click(view.getByRole("button", { name: "Confirmar: 4" }));
+  expect(commit.mock.calls[1][0].lvl).toBe(fixedReviewLevel === undefined ? 4 : 3);
 });

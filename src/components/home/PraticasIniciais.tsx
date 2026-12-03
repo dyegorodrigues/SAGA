@@ -2,27 +2,32 @@ import type { Progress, Track } from "../../types";
 import { baseDaFluencia, nivelDaPratica, PRATICA_MONTAR, PRATICAS_INICIAIS } from "../../curriculum/motores/praticaCatalogo";
 import { praticaInicial } from "../../curriculum/motores/praticaInicial";
 
-type Start = (track: Track, level: number) => void;
+type Start = (track: Track, level: number, modo?: "review") => void;
 
-export function NivelDaPratica({ nome, atual, melhor, onStart }: {
+export function NivelDaPratica({ nome, atual, melhor, unidade = "nível", onStart, onContinue }: {
   nome: string;
   atual: number;
   melhor: number;
+  unidade?: "nível" | "degrau";
   onStart: (level: number) => void;
+  onContinue: () => void;
 }) {
-  if (melhor < 2) return null;
   return (
     <details className="text-center">
-      <summary className="cursor-pointer py-2 text-xs font-bold text-indigo-900" aria-label={`Escolher nível de ${nome}`}>
-        Níveis
+      <summary className="flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border-t border-indigo-200 px-1 text-xs font-black text-indigo-900 focus-visible:ring-2 focus-visible:ring-indigo-500" aria-label={`Escolher ${unidade} de ${nome}`}>
+        {unidade === "degrau" ? "Degraus" : "Níveis"} <span aria-hidden="true">▾</span>
       </summary>
       <div className="flex flex-wrap justify-center gap-1 pb-2">
+        <button type="button" aria-label={`Continuar no automático em ${nome}${unidade === "degrau" ? " · desafio" : ""}`}
+          onClick={onContinue} className="min-h-11 min-w-11 rounded-lg bg-indigo-100 px-2 text-xs font-black text-indigo-950">
+          Auto
+        </button>
         {Array.from({ length: melhor }, (_, i) => i + 1).map(level => (
           <button
             key={level}
             type="button"
             aria-current={level === atual ? "step" : undefined}
-            aria-label={`${nome}, nível ${level}`}
+            aria-label={`${nome}, ${unidade} ${level}`}
             onClick={() => onStart(level)}
             className="min-h-11 min-w-11 rounded-lg border border-indigo-200 bg-white px-2 font-bold text-indigo-900"
           >
@@ -43,9 +48,9 @@ export function PraticasIniciais({ prog, onStart, compacto = false }: {
   const podeMontar = contagem?.dom || Math.max(contagem?.lvl ?? 0, contagem?.maxLvl ?? 0) >= 3;
   const montar = prog[PRATICA_MONTAR.id];
   const nivelMontar = nivelDaPratica(montar?.lvl);
-  const iniciar = (id: string, level: number) => {
+  const iniciar = (id: string, level: number, modo?: "review") => {
     const track = praticaInicial(id);
-    if (track) onStart(track, level);
+    if (track) onStart(track, level, modo);
   };
   return (
     <section aria-label="Praticar matemática" className={compacto ? "mb-3" : "my-4"}>
@@ -73,7 +78,8 @@ export function PraticasIniciais({ prog, onStart, compacto = false }: {
                   ))}
                 </span>
               </button>
-              <NivelDaPratica nome={nome} atual={atual} melhor={melhor} onStart={nivel => iniciar(id, nivel)} />
+              <NivelDaPratica nome={nome} atual={atual} melhor={melhor}
+                onStart={nivel => iniciar(id, nivel, "review")} onContinue={() => iniciar(id, atual)} />
             </div>
           );
         })}
@@ -87,7 +93,8 @@ export function PraticasIniciais({ prog, onStart, compacto = false }: {
             <span className="shrink-0 text-xs font-bold">Nível {nivelMontar}</span>
           </button>
           <NivelDaPratica nome={PRATICA_MONTAR.nome} atual={nivelMontar} melhor={Math.max(nivelMontar, nivelDaPratica(montar?.maxLvl))}
-            onStart={nivel => iniciar(PRATICA_MONTAR.id, nivel)} />
+            onStart={nivel => iniciar(PRATICA_MONTAR.id, nivel, "review")}
+            onContinue={() => iniciar(PRATICA_MONTAR.id, nivelMontar)} />
         </div>
       )}
     </section>

@@ -13,6 +13,7 @@ import {
 import { hasTutorial, tutorialSteps, hasAulinha, aulaSeen, markAulaSeen } from "../utils/tutorials";
 import { GameLoopExerciseRenderer } from "./gameloop/GameLoopExerciseRenderer";
 import { QuestionPrompt } from "./gameloop/QuestionPrompt";
+import { nivelDeRetomada } from "../curriculum/motores/praticaCatalogo";
 import { TETO_DA_FALA_MS, podeSeguir, tempoMinimoDoPasso } from "./gameloop/ritmoDaAulinha";
 import {
   authorialFeedbackHoldMs,
@@ -45,7 +46,8 @@ interface GameProps {
   rescue?: { requiredLevel: number; questionBudget: number };
   /** Jornada é o default; Jardim compartilha a casca, nunca o motor conceitual. */
   progressionMode?: "journey" | "garden" | "practice";
-  practiceReviewLevel?: number;
+  fixedReviewLevel?: number;
+  senseiAutoLevel?: number;
   gardenState?: JardimTrackState;
   onGardenRound?: (result: JardimRoundResult, summary: JardimMissionSummary) => void;
 }
@@ -146,19 +148,22 @@ export function GameLoop({
   exactLvl = false,
   rescue,
   progressionMode = "journey",
-  practiceReviewLevel,
+  fixedReviewLevel,
+  senseiAutoLevel,
   gardenState,
   onGardenRound,
 }: GameProps) {
   const gardenMode = progressionMode === "garden";
   const practiceMode = progressionMode === "practice";
+  const practiceAuto = practiceMode && fixedReviewLevel === undefined;
+  const [retomada, setRetomada] = useState(() => practiceAuto ? nivelDeRetomada(prog0) : undefined);
   const [idx, setIdx] = useState(0);
   const [t0, setT0] = useState(() => Date.now());
   const [prog, setProg] = useState<Progress>(() => ({ ...prog0 }));
   const [q, setQ] = useState<Question>(() => drawQuestion(
     track,
     prog0,
-    practiceReviewLevel ?? ((gardenMode || exactLvl) ? prog0.lvl : warmupLvl(prog0.lvl)),
+    fixedReviewLevel ?? retomada ?? ((gardenMode || exactLvl) ? prog0.lvl : warmupLvl(prog0.lvl)),
     gardenMode || exactLvl,
   ));
   const [status, setStatus] = useState<"right" | "wrong" | null>(null);
@@ -608,7 +613,8 @@ export function GameLoop({
         bank: [],
       };
     } else {
-      const progressResult = applyJourneyAnswer(prog, right, idx < WARMUP_QUESTIONS, {
+      const revendo = fixedReviewLevel !== undefined || (idx === 0 && retomada !== undefined);
+      const progressResult = applyJourneyAnswer(prog, right, !practiceMode && idx < WARMUP_QUESTIONS, {
         durationMs,
         targetRtMs: targetRtSeconds !== undefined ? targetRtSeconds * 1000 : undefined,
         helpUsed,
@@ -620,7 +626,8 @@ export function GameLoop({
         isReview: q.review === true,
         practiceDay: new Date().toISOString().slice(0, 10),
         previousPracticeDay: prog.lastDay,
-      }, practiceMode ? { kind: practiceReviewLevel ? "practice-review" : "practice" }
+      }, revendo ? { kind: "practice-review" }
+        : practiceMode ? { kind: "practice" }
         : rescue ? { kind: "rescue", requiredLevel: rescue.requiredLevel } : undefined);
       p = progressResult.progress;
       diagnostics.misconceptionTags.forEach(tag => trackMisconception(p, tag));
@@ -755,7 +762,9 @@ export function GameLoop({
     }
     if (gardenMode && isLast) {
       if (!gardenState || !onGardenRound) throw new Error(`Sessao do Jardim ${track.id} terminou sem callback.`);
-      const result = applyJardimRound(gardenState, gardenAttemptsRef.current, new Date().toISOString().slice(0, 10));
+      const result = applyJardimRound(
+        gardenState, gardenAttemptsRef.current, new Date().toISOString().slice(0, 10), fixedReviewLevel === undefined,
+      );
       onGardenRound(result, {
         rewardedCorrect: nextOk,
         measuredCorrect: gardenAttemptsRef.current.filter(a => a.right).length,
@@ -808,7 +817,7 @@ export function GameLoop({
           : exactLvl
             ? p.lvl
             : nextIdx < WARMUP_QUESTIONS ? warmupLvl(p.lvl) : p.lvl;
-        const servedLevel = practiceReviewLevel ?? nextLevel;
+        const servedLevel = fixedReviewLevel ?? nextLevel;
         let next = drawQuestion(track, p, servedLevel, gardenMode || exactLvl);
         if (practiceMode) {
           const anterior = praticaSignature(q);
@@ -948,10 +957,13 @@ export function GameLoop({
     setReplays((r) => r + 1);
     setIdx(0);
     setT0(Date.now());
-    const restartLevel = gardenMode
+    const restartLevel = senseiAutoLevel ?? (gardenMode
       ? (gardenState?.currentStep ?? prog.lvl)
-      : exactLvl ? prog.lvl : warmupLvl(prog.lvl);
-    setQ(drawQuestion(track, prog, practiceReviewLevel ?? restartLevel, gardenMode || exactLvl));
+      : exactLvl ? prog.lvl : warmupLvl(prog.lvl));
+    const retomar = practiceAuto ? nivelDeRetomada(prog) : undefined;
+    setRetomada(retomar);
+    if (senseiAutoLevel !== undefined) setProg({ ...prog, lvl: senseiAutoLevel });
+    setQ(drawQuestion(track, prog, fixedReviewLevel ?? retomar ?? restartLevel, gardenMode || exactLvl));
     setStatus(null);
     setSel(null);
     setStars(0);
@@ -986,8 +998,12 @@ export function GameLoop({
         <div style={{ color: C.sub, fontWeight: 800, fontSize: 16, marginTop: 6 }}>
           {ok} de {totalQFor(track)} acertos!
           {ok > independentOk && <div className="mt-1 text-sm">{independentOk} de primeira · {ok - independentOk} com ajuda ou nova tentativa</div>}
-          {practiceMode && <div className="mt-2 text-sm">
-            {practiceReviewLevel ? `Revisão do nível ${practiceReviewLevel}` : `${track.name} · Nível ${prog.lvl} de 5`}
+          {(practiceMode || fixedReviewLevel !== undefined || senseiAutoLevel !== undefined) && <div className="mt-2 text-sm">
+            {fixedReviewLevel !== undefined
+              ? `Revisão do ${gardenMode ? "degrau" : "nível"} ${fixedReviewLevel}`
+              : senseiAutoLevel !== undefined
+                ? `Treino automático · Nível ${senseiAutoLevel}`
+                : `${track.name} · Nível ${prog.lvl} de 5`}
           </div>}
         </div>
 

@@ -61,6 +61,17 @@ describe("P8 — motor puro do Jardim do Dojo", () => {
     expect(result.state.goodRounds).toBe(0);
   });
 
+  it("registra uma rodada de revisão sem usar seu tempo ou acertos para decidir o degrau automático", () => {
+    const state = { ...freshJardimTrackState(true), currentStep: 3, highestStep: 4, goodRounds: 1, avgCorrectRtMs: 1900 };
+    const result = applyJardimRound(state, round(10, 10), "2026-12-03", false);
+    expect(result.outcome).toBe("hold");
+    expect(result.state).toMatchObject({
+      currentStep: 3, highestStep: 4, goodRounds: 1, weakRounds: 0,
+      avgCorrectRtMs: 1900, rounds: 1, attempts: 10, correct: 10,
+    });
+    expect(applyJardimRound(result.state, round(10, 10)).state.currentStep).toBe(4);
+  });
+
   it("dois rounds abaixo de 60% recuam o treino, mas nunca a conquista", () => {
     let state = { ...freshJardimTrackState(true), currentStep: 4, highestStep: 5 };
     state = applyJardimRound(state, round(5, 5)).state;

@@ -98,6 +98,7 @@ export function applyJardimRound(
   current: JardimTrackState,
   attempts: JardimAttempt[],
   practiceDay?: string,
+  adaptar = true,
 ): JardimRoundResult {
   validateRound(attempts);
 
@@ -113,14 +114,18 @@ export function applyJardimRound(
   const roundGood = accuracy >= JARDIM_ALVO_ROUND && fluentAccuracy >= JARDIM_ALVO_ROUND;
   const roundWeak = accuracy < JARDIM_LIMIAR_RECUO;
 
-  let goodRounds = roundGood ? current.goodRounds + 1 : 0;
-  let weakRounds = roundWeak ? current.weakRounds + 1 : 0;
+  let goodRounds = current.goodRounds;
+  let weakRounds = current.weakRounds;
+  if (adaptar) {
+    goodRounds = roundGood ? goodRounds + 1 : 0;
+    weakRounds = roundWeak ? weakRounds + 1 : 0;
+  }
   let currentStep = Math.min(JARDIM_MAX_DEGRAU, Math.max(1, current.currentStep));
   let highestStep = Math.min(JARDIM_MAX_DEGRAU, Math.max(current.highestStep, currentStep));
   let mastered = current.mastered;
   let outcome: JardimRoundOutcome = "hold";
 
-  if (goodRounds >= 2) {
+  if (adaptar && goodRounds >= 2) {
     if (currentStep < JARDIM_MAX_DEGRAU) {
       currentStep += 1;
       highestStep = Math.max(highestStep, currentStep);
@@ -131,7 +136,7 @@ export function applyJardimRound(
     }
     goodRounds = 0;
     weakRounds = 0;
-  } else if (weakRounds >= 2) {
+  } else if (adaptar && weakRounds >= 2) {
     // Recuo invisível de treino: faixa/conquista não desce.
     if (currentStep > 1) {
       currentStep -= 1;
@@ -142,7 +147,7 @@ export function applyJardimRound(
   }
 
   const historicalAvg = current.avgCorrectRtMs;
-  const nextAvg = avgCorrectRtMs === undefined
+  const nextAvg = !adaptar || avgCorrectRtMs === undefined
     ? historicalAvg
     : historicalAvg === undefined
       ? avgCorrectRtMs
