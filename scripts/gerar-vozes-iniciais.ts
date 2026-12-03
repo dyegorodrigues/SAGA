@@ -25,6 +25,10 @@ const falas = new Set<string>([
   "Esse já contamos!",
   "Quantos você viu?",
   "Junte os dois grupos. Quantos ficam?",
+  "Troque os grupos. Quantos ficam?",
+  "Os grupos trocaram de lugar. Quantos ficam?",
+  "Comece pelo maior.",
+  "Comece pelo número maior. Conte os objetos do outro grupo.",
   "Deu certinho!", "Sobrou!", "Faltou!",
   "Sobrou algum?", "Quantos faltam pra encher?", "Quantos ficaram escondidos?",
   ...corpus.filter(texto => /^(Conte (?:o|a|os|as) (?:dinossaur|peixinh|maçã|estrel|lagart|girass)|Dê (?:um|uma) .* para cada)/i.test(texto)),
@@ -46,6 +50,7 @@ for (const ficha of fichas) {
 
 for (let n = 0; n <= 20; n += 1) {
   const numero = porExtenso(n);
+  falas.add(String(n));
   falas.add(numero);
   falas.add(numero[0].toUpperCase() + numero.slice(1));
   if (n >= 1 && n <= 10) {
@@ -53,7 +58,6 @@ for (let n = 0; n <= 20; n += 1) {
     falas.add(`${contagem}. ${numero[0].toUpperCase() + numero.slice(1)}!`);
     falas.add(`Risque ${n}. Quantos sobraram?`);
     if (n <= 3) falas.add(`Já risquei um. Risque mais ${n}. Quantos sobraram?`);
-    falas.add(String(n));
     falas.add(FALAS.contar.acerto(n));
     falas.add(FALAS.escondidos.acerto(n));
     falas.add(FALAS.escondidos.erroSuave(n));
