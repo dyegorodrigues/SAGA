@@ -511,7 +511,8 @@ export function GameLoop({
 
   const handlePick = (val: any, forcedRight?: boolean, answerMeta?: AnswerMeta) => {
     if (val === "__timeout__") setIsTimeout(true);
-    if (status || answeredRef.current || demonstrando) return;
+    if (status || answeredRef.current) return;
+    if (demonstrando) return;
 
     // forcedRight: usado por interações que decidem o acerto por conta própria (ex.: `order`)
     const right = forcedRight !== undefined ? forcedRight : val === q.answer;

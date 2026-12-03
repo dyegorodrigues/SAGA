@@ -212,5 +212,5 @@ function tocarPedacos(pedacos: string[], i: number, seq: number, rate: number, l
 
   audio.onended = () => { if (seq === SPEAK_SEQ) { tocando = null; adiante(); } };
   audio.onerror = cair;
-  void audio.play().catch(cair);
+  try { void audio.play()?.catch(cair); } catch { cair(); }
 }
