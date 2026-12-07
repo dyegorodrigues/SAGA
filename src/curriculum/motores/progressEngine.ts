@@ -137,19 +137,21 @@ export function applyJourneyAnswer(
   };
   let transition: ProgressTransition = null;
 
-  if (mode.kind === "practice-review") {
+  const revisaoDaAula = routed.sourceLevel !== undefined && routed.sourceLevel !== progress.lvl;
+  if (mode.kind === "practice-review" || revisaoDaAula) {
     // Rever um degrau registra a tentativa e preserva a dificuldade escolhida pelo motor.
     progress.ok += Number(right);
-    return { progress: protectConceptualStreak(progress), transition };
+    return { progress: protectConceptualStreak(markAulaSourceProgress(progress, routed.sourceTrackId)), transition };
   }
 
-  const praticaComErro = mode.kind === "practice" && normalizedAttempt?.recoveredAfterError === true;
+  const adaptaPorIndependencia = mode.kind === "practice" || routed.sourceTrackId !== undefined;
+  const praticaComErro = adaptaPorIndependencia && normalizedAttempt?.recoveredAfterError === true;
   if (right) {
     progress.ok += 1;
     progress.maxLvl = Math.max(progress.maxLvl || 1, progress.lvl);
     // No treino livre, ver a demonstração ou corrigir um erro vale prática.
     // A dificuldade só sobe depois de uma sequência que a criança fez sozinha.
-    const praticaComApoio = praticaComErro || (mode.kind === "practice" && normalizedAttempt?.helpUsed);
+    const praticaComApoio = praticaComErro || (adaptaPorIndependencia && normalizedAttempt?.helpUsed);
     progress.streak = praticaComApoio ? 0 : progress.streak + 1;
     if (!praticaComErro) progress.bad = 0;
 

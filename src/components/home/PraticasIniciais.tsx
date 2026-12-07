@@ -1,5 +1,5 @@
 import type { Progress, Track } from "../../types";
-import { baseDaFluencia, nivelDaPratica, PRATICA_MONTAR, PRATICAS_INICIAIS } from "../../curriculum/motores/praticaCatalogo";
+import { baseDaFluencia, nivelDaPratica, PRATICA_MONTAR, PRATICAS_COMPARAR, PRATICAS_INICIAIS } from "../../curriculum/motores/praticaCatalogo";
 import { praticaInicial } from "../../curriculum/motores/praticaInicial";
 
 type Start = (track: Track, level: number, modo?: "review") => void;
@@ -45,46 +45,65 @@ export function PraticasIniciais({ prog, onStart, compacto = false }: {
   compacto?: boolean;
 }) {
   const contagem = baseDaFluencia(prog, "N1.04");
-  const podeMontar = contagem?.dom || Math.max(contagem?.lvl ?? 0, contagem?.maxLvl ?? 0) >= 3;
+  const contagemFirme = contagem?.dom || Math.max(contagem?.lvl ?? 0, contagem?.maxLvl ?? 0) >= 3;
   const montar = prog[PRATICA_MONTAR.id];
   const nivelMontar = nivelDaPratica(montar?.lvl);
   const iniciar = (id: string, level: number, modo?: "review") => {
     const track = praticaInicial(id);
     if (track) onStart(track, level, modo);
   };
+  const cartao = ({ id, nome, simbolo }: { id: string; nome: string; simbolo: string }, bloqueado = false) => {
+    const atual = nivelDaPratica(prog[id]?.lvl);
+    const melhor = Math.max(atual, nivelDaPratica(prog[id]?.maxLvl));
+    const acertos = Math.min(3, Math.max(0, prog[id]?.streak ?? 0));
+    const descricao = bloqueado
+      ? "Abre no nível 3 de Contar."
+      : `Nível ${atual} de 5. ${atual === 5 ? "Nível final." : `${acertos} de 3 acertos seguidos para o próximo nível.`}`;
+    return (
+      <div key={id} className="rounded-2xl border-2 border-indigo-200 bg-indigo-50">
+        <button
+          type="button"
+          aria-label={nome}
+          aria-description={descricao}
+          disabled={bloqueado}
+          onClick={() => iniciar(id, atual)}
+          className="min-h-24 w-full rounded-xl px-0.5 py-1.5 text-xs font-black text-indigo-950 focus-visible:ring-4 focus-visible:ring-indigo-300 active:bg-indigo-100 disabled:opacity-70 sm:text-sm"
+        >
+          <span aria-hidden="true" className="block text-2xl leading-none">{simbolo}</span>
+          <span className="block">{nome}</span>
+          {bloqueado ? (
+            <span className="text-[11px] font-bold text-indigo-700">{descricao}</span>
+          ) : (
+            <>
+              <span className="text-[11px] font-bold text-indigo-700">Nível {atual}</span>
+              <span className="mx-auto mt-1 flex w-9 gap-0.5" aria-hidden="true">
+                {[1, 2, 3].map(n => (
+                  <span key={n} className={`h-1 flex-1 rounded-full ${atual === 5 || n <= acertos ? "bg-indigo-700" : "bg-indigo-200"}`} />
+                ))}
+              </span>
+            </>
+          )}
+        </button>
+        {!bloqueado && <NivelDaPratica nome={nome} atual={atual} melhor={melhor}
+          onStart={nivel => iniciar(id, nivel, "review")} onContinue={() => iniciar(id, atual)} />}
+      </div>
+    );
+  };
   return (
     <section aria-label="Praticar matemática" className={compacto ? "mb-3" : "my-4"}>
       {!compacto && <h3 className="mb-2 text-lg font-black text-slate-800">Escolha o que praticar</h3>}
       <div className="grid grid-cols-4 items-start gap-1.5">
-        {PRATICAS_INICIAIS.map(({ id, nome, simbolo }) => {
-          const atual = nivelDaPratica(prog[id]?.lvl);
-          const melhor = Math.max(atual, nivelDaPratica(prog[id]?.maxLvl));
-          const acertos = Math.min(3, Math.max(0, prog[id]?.streak ?? 0));
-          return (
-            <div key={id} className="rounded-2xl border-2 border-indigo-200 bg-indigo-50">
-              <button
-                type="button"
-                aria-label={nome}
-                aria-description={`Nível ${atual} de 5. ${atual === 5 ? "Nível final." : `${acertos} de 3 acertos seguidos para o próximo nível.`}`}
-                onClick={() => iniciar(id, atual)}
-                className="min-h-24 w-full rounded-xl px-0.5 py-1.5 text-xs font-black text-indigo-950 focus-visible:ring-4 focus-visible:ring-indigo-300 active:bg-indigo-100 sm:text-sm"
-              >
-                <span aria-hidden="true" className="block text-2xl leading-none">{simbolo}</span>
-                <span className="block">{nome}</span>
-                <span className="text-[11px] font-bold text-indigo-700">Nível {atual}</span>
-                <span className="mx-auto mt-1 flex w-9 gap-0.5" aria-hidden="true">
-                  {[1, 2, 3].map(n => (
-                    <span key={n} className={`h-1 flex-1 rounded-full ${atual === 5 || n <= acertos ? "bg-indigo-700" : "bg-indigo-200"}`} />
-                  ))}
-                </span>
-              </button>
-              <NivelDaPratica nome={nome} atual={atual} melhor={melhor}
-                onStart={nivel => iniciar(id, nivel, "review")} onContinue={() => iniciar(id, atual)} />
-            </div>
-          );
-        })}
+        {PRATICAS_INICIAIS.map(pratica => cartao(pratica))}
       </div>
-      {podeMontar && (
+      {!compacto && (
+        <section aria-labelledby="pratica-comparar-titulo" className="mt-3">
+          <h4 id="pratica-comparar-titulo" className="mb-2 text-sm font-black text-slate-800">Comparar</h4>
+          <div className="grid grid-cols-2 items-start gap-1.5">
+            {PRATICAS_COMPARAR.map(pratica => cartao(pratica, pratica.habilidade === "N1.05" && !contagemFirme))}
+          </div>
+        </section>
+      )}
+      {contagemFirme && (
         <div className="mt-2 rounded-2xl border-2 border-emerald-200 bg-emerald-50">
           <button type="button" aria-label={PRATICA_MONTAR.nome}
             onClick={() => iniciar(PRATICA_MONTAR.id, nivelMontar)}

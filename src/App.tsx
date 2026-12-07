@@ -175,6 +175,7 @@ export default function App() {
     lvl?: number;
     fixedReviewLevel?: number;
     dojoSource?: SenseiDojoSessionSource;
+    openTutor?: boolean;
     rescue?: { requiredLevel: number; questionBudget: number };
   }>({ name: "loading" });
   const [userEmail, setUserEmail] = useState<string | null>(getCurrentUserEmail());
@@ -723,7 +724,7 @@ export default function App() {
         {screen.name === "pick" && state && (
           <PickScreen
             state={state}
-            onKid={(id) => setScreen({ name: "home", kid: id })}
+            onKid={(id) => setScreen({ name: "home", kid: id, openTutor: true })}
             onParent={() => setScreen({ name: "parent" })}
             onFactoryReset={handleFactoryReset}
             userEmail={userEmail}
@@ -746,6 +747,8 @@ export default function App() {
             coins={coinsOf(screen.kid!)}
             streak={calcStreak(logOf(screen.kid!))}
             albumCount={albumOf(screen.kid!).length}
+            openTutor={screen.openTutor}
+            todayMissions={missionsToday(screen.kid!)}
             onBack={() => setScreen({ name: "pick" })}
             onAlbum={() => setScreen({ name: "album", kid: screen.kid })}
             onTrackLvl={(t, lvl, modo) => setScreen({
@@ -893,6 +896,7 @@ export default function App() {
             onBack={() => setScreen({ name: "pick" })}
             onUpdateState={(newState) => persist(newState)}
             userEmail={userEmail}
+            onAccountLinked={handleLoginSuccess}
             onLogout={handleLogout}
             onTriggerAdmin={() => setScreen({ name: "admin" })}
           />

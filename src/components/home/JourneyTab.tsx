@@ -51,7 +51,7 @@ export function JourneyTab({ kid, prog, tracks: allMathTracks, unlockStatus, onT
    * O que ficou é o que a criança pode usar: quantas ela já dominou, e quantas
    * estão ABERTAS agora — o número que responde "o que eu posso fazer hoje".
    */
-  const completedTracks = tracks.filter(t => (prog[t.id]?.lvl || 0) >= 5);
+  const completedTracks = tracks.filter(t => prog[t.id]?.dom === true);
   const totalTracks = tracks.length;
 
   // A MESMA função que o mapa usa para decidir se o nó abre. Recontar a regra

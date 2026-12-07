@@ -48,6 +48,7 @@ interface Props {
   praticas?: React.ReactNode;
   kid: Kid;
   prog: Record<string, any>;
+  todayMissions?: number;
   aulaPlan: AulaPlan;
   senseiEntry: SenseiEntry;
   dojoPrescription: SenseiDojoPrescription | null;
@@ -111,24 +112,38 @@ function Passo({ children }: { children: React.ReactNode }) {
 /** Abrir e fechar sem seta de painel de administração. */
 function VerMais({ aberto, onClick, tom }: { aberto: boolean; onClick: () => void; tom: string }) {
   return (
-    <button onClick={onClick} className={`text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg transition-colors ${tom}`}>
+    <button type="button" aria-expanded={aberto} onClick={onClick} className={`text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg transition-colors ${tom}`}>
       {aberto ? "Menos" : "Mais"}
     </button>
   );
 }
 
-export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, mixedAvailable, onMatricula, onAula, onSenseiDojo, onTrack, onMixed, setActiveShellTab, tracks, unlockStatus, praticas }: Props) {
-  const [expandedLesson, setExpandedLesson] = useState(true);
+const TITULO_DA_HABILIDADE: Record<string, string> = {
+  "N1.01": "Dar um para cada",
+  "N1.02": "Estourar balões e contar em voz alta",
+  "N1.03": "Ver quantos são de uma vez",
+  "N1.04": "Contar objetos",
+  "N1.05": "Ver onde tem mais",
+  "N1.06": "Ouvir e escolher um número",
+  "N1.08": "Ver grupos de cinco e dez",
+  "N1.10": "Descobrir a parte que falta",
+  "N3.01": "Juntar para somar",
+  "N3.02": "Tirar para subtrair",
+};
+
+export function SenseiTab({ kid, prog, todayMissions = 0, aulaPlan, senseiEntry, dojoPrescription, mixedAvailable, onMatricula, onAula, onSenseiDojo, onTrack, onMixed, setActiveShellTab, tracks, unlockStatus, praticas }: Props) {
+  const [expandedLesson, setExpandedLesson] = useState(false);
   const [expandedDojo, setExpandedDojo] = useState(true);
   const [expandedRescue, setExpandedRescue] = useState(true);
   // A MESMA função que o mapa usa para abrir o nó: recontar a regra aqui daria
   // um número que discorda da tela que o atalho abre.
   const abertas = tracks.filter(t => isTrackUnlocked(t.id, t.graphId, unlockStatus)).length;
-  const dominadas = tracks.filter(t => (prog[t.id]?.lvl || 0) >= 5).length;
+  const dominadas = tracks.filter(t => prog[t.id]?.dom === true).length;
 
   const rescuePrincipal = senseiEntry.kind === "rescue" ? senseiEntry.rescue : null;
   const gardenPrincipal = senseiEntry.kind === "garden" ? senseiEntry.prescription : null;
   const interventionPrincipal = !!rescuePrincipal || !!gardenPrincipal;
+  const alvo = aulaPlan.fronteira;
 
   const temProgresso = Object.keys(prog).some(id => id !== "matricula" && !id.startsWith("pratica-"));
   return (
@@ -139,44 +154,28 @@ export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, 
          <h2 className="text-[26px] font-black text-blue-900 leading-tight" style={{ fontFamily: FONT }}>
            O que tem para hoje
          </h2>
-         <p className="text-xs font-extrabold text-slate-500 mt-0.5">Um passo de cada vez.</p>
+         {todayMissions > 0 && (
+           <p className="mt-1 text-xs font-bold text-emerald-800">
+             {todayMissions === 1 ? "1 rodada concluída hoje" : `${todayMissions} rodadas concluídas hoje`}
+           </p>
+         )}
       </div>
 
       {/* PRIMEIRA VEZ — a sondagem que descobre por onde começar */}
       {!temProgresso && (
-        <>
-        <div className="mb-4 relative overflow-hidden card-block border-2" style={{ borderColor: "#0EA5E9", boxShadow: "0 6px 0 #0369A1", borderRadius: 24 }}>
-          <button
-            onClick={() => {
-              sfx.level();
-              onMatricula();
-            }}
-            className="w-full text-left p-5 select-none relative cursor-pointer active:translate-y-0.5 transition-all"
-            style={{ background: "linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%)" }}
-          >
-            <span className="pointer-events-none absolute w-1/3 h-full -left-[70%] bg-gradient-to-r from-transparent via-white/60 to-transparent animate-[mkShine_2.4s_ease-in-out_infinite]" />
-            <div className="flex items-center justify-between gap-3 mb-1.5">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 text-sky-900 bg-sky-200 border-2 border-sky-300 rounded-md inline-block">
-                Sua primeira aventura
-              </span>
-              <Icone nome="estrela" tamanho={26} />
-            </div>
-            <div style={{ fontFamily: FONT, fontWeight: 900, fontSize: 20, color: "#0C4A6E" }}>
-              Vamos nos conhecer
-            </div>
-            <div className="text-xs font-bold mt-1 leading-snug text-sky-900/80">
-              Vamos ver o que você já sabe. Sem pressa e sem nota.
-            </div>
-            <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-white bg-sky-600 px-4 py-2 rounded-xl shadow-sm hover:scale-105 active:scale-95 transition-transform">
-              Começar Sondagem
-            </div>
-          </button>
-        </div>
-        <button type="button" onClick={() => { sfx.level(); onAula(); }}
-          className="mb-5 min-h-12 w-full rounded-2xl border-2 border-indigo-200 bg-white px-4 text-sm font-black text-indigo-900">
-          Aprender com o Tutor
-        </button>
-        </>
+        <section className="mb-5 flex flex-col gap-3" aria-label="Primeira atividade">
+          {(kid.grade === "pre" ? [false, true] : [true, false]).map((sondagem, indice) => {
+            const rotulo = sondagem ? "Começar Sondagem" : "Aprender com o Tutor";
+            return (
+              <button key={rotulo} type="button" aria-label={rotulo}
+                onClick={() => { sfx.level(); if (sondagem) onMatricula(); else onAula(); }}
+                className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 text-left font-black ${indice === 0 ? "border-indigo-700 bg-indigo-700 py-5 text-white" : "border-indigo-200 bg-white text-indigo-900"}`}>
+                <Icone nome={sondagem ? "fronteira" : "estrela"} tamanho={28} />
+                {rotulo}
+              </button>
+            );
+          })}
+        </section>
       )}
 
       {/* A AVENTURA DE HOJE — uma porta, decisão pedagógica do Tutor */}
@@ -214,7 +213,7 @@ export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, 
                 ? gardenPrincipal.reasonText
                 : rescuePrincipal
                   ? `Tem uma coisa aqui que vale treinar mais um pouco. Você não precisa escolher nada: o Sensei já separou.`
-                  : aulaPlan.resumo}
+                  : alvo ? TITULO_DA_HABILIDADE[alvo.id] ?? alvo.name : aulaPlan.resumo}
             </div>
 
             {expandedLesson && (
@@ -262,7 +261,7 @@ export function SenseiTab({ kid, prog, aulaPlan, senseiEntry, dojoPrescription, 
               }}
               className={`mt-1 inline-flex items-center justify-center w-full gap-2 text-[15px] font-black text-white px-5 py-3 rounded-xl shadow-md hover:scale-[1.01] active:scale-95 transition-all cursor-pointer ${interventionPrincipal ? "bg-orange-600 hover:bg-orange-700" : "bg-indigo-600 hover:bg-indigo-700"}`}
             >
-              <span>{interventionPrincipal ? "Vamos treinar" : "Começar a Aventura"}</span>
+              <span>{interventionPrincipal ? "Vamos treinar" : "Continuar com o Tutor"}</span>
                           </button>
           </div>
         </div>

@@ -92,6 +92,26 @@ try {
   await button(/Ver Outros Jogos/i).tap();
 
   await button("Dojo").tap();
+  await button("Somar").tap();
+  assert.equal(await add.getAttribute("data-nivel"), "2");
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal(await add.getAttribute("data-nivel"), i < 3 ? "2" : "1");
+    const groups = await add.locator("[data-visual-addition-group]").evaluateAll(
+      elements => elements.map(group => group.querySelectorAll("span[aria-hidden]").length),
+    );
+    if (i < 3) {
+      await key(10).tap();
+      await button("Confirmar: 10").tap();
+      await page.getByText("Olha de novo!", { exact: true }).waitFor();
+    }
+    const resposta = groups[0] + groups[1];
+    await key(resposta).tap();
+    await button(`Confirmar: ${resposta}`).tap();
+    await button(i === 3 ? "Ver Resultado" : "Avançar").tap();
+  }
+  await page.getByText("Somar · Nível 1 de 5", { exact: true }).waitFor();
+  await button(/Ver Outros Jogos/i).tap();
+  await button("Dojo").tap();
   await button("Subtrair").tap();
   await button("Agora eu tento").tap();
   const requested = await page.getByText(/Risque mais \d+\. Quantos sobraram\?/).innerText();
@@ -114,7 +134,8 @@ try {
   const [kid] = saved.kids;
   const progress = saved.progress[kid.id];
   assert.equal(progress["pratica-somar"].maxLvl, 2);
-  assert.equal(progress["pratica-somar"].ok, 4);
+  assert.equal(progress["pratica-somar"].lvl, 1);
+  assert.equal(progress["pratica-somar"].ok, 8);
   assert.equal(progress["pratica-subtrair"].maxLvl, 1);
   assert.equal(progress["pratica-subtrair"].ok, 1);
   assert.equal(progress["N3.01"], undefined);
@@ -123,7 +144,7 @@ try {
   assert.ok(mediaEvents.some(event => event.value.includes("kPlay")));
   assert.deepEqual(errors, []);
   await writeFile(join(output, "resultado.json"), JSON.stringify({
-    viewport, teclado: hit, somas: sums, novaTentativa: true, nivelSoma: 2, nivelSubtracao: 1,
+    viewport, teclado: hit, somas: sums, novaTentativa: true, nivelSoma: 1, maiorNivelSoma: 2, nivelSubtracao: 1,
     subtracao: { riscadosPelaCrianca: additionalMarks, restantes: result },
     audios: [...new Set(audios)], recarregou: true,
   }, null, 2));

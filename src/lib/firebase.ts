@@ -145,7 +145,7 @@ export async function loginAnonymously(): Promise<{ email: string; state: State 
  * Upgrades / links an active anonymous account with a Google account.
  * This preserves all their progress and migrates it to Google-secured cloud auth!
  */
-export async function linkAnonymousWithGoogle(): Promise<{ email: string; state: State | null }> {
+export async function linkAnonymousWithGoogle(): Promise<{ email: string }> {
   try {
     const user = auth.currentUser;
     if (!user) {
@@ -157,8 +157,7 @@ export async function linkAnonymousWithGoogle(): Promise<{ email: string; state:
       if (typeof window !== "undefined" && window.localStorage) {
         window.localStorage.setItem("mk-user-email", linkedUser.email);
       }
-      const state = await loadStateFromCloud();
-      return { email: linkedUser.email, state };
+      return { email: linkedUser.email };
     }
     throw new Error("Vínculo concluído, mas o e-mail não pôde ser recuperado.");
   } catch (error) {

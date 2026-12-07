@@ -7,6 +7,11 @@ export const PRATICAS_INICIAIS = [
   { id: "pratica-trocar", habilidade: "N3.01", nome: "Trocar grupos", simbolo: "↔" },
 ] as const;
 
+export const PRATICAS_COMPARAR = [
+  { id: "pratica-comparar-quantidades", habilidade: "N1.05", nome: "Comparar quantidades", simbolo: "●·●●" },
+  { id: "pratica-comparar-tamanhos", habilidade: "GM.01", nome: "Comparar tamanhos", simbolo: "▂▆" },
+] as const;
+
 export const PRATICAS_DO_JARDIM = [
   { id: "pratica-olhometro", habilidade: "N1.03", nome: "Olhômetro", simbolo: "👀" },
   { id: "pratica-maos", habilidade: "N1.08", nome: "Mãos e molduras", simbolo: "✋" },
@@ -19,7 +24,7 @@ export const PRATICA_MONTAR = {
   id: "pratica-montar", habilidade: "N1.13", nome: "Montar quantidades", simbolo: "⭐",
 } as const;
 
-export const PRATICAS = [...PRATICAS_INICIAIS, ...PRATICAS_DO_JARDIM, PRATICA_MONTAR];
+export const PRATICAS = [...PRATICAS_INICIAIS, ...PRATICAS_COMPARAR, ...PRATICAS_DO_JARDIM, PRATICA_MONTAR];
 const equivalencias = new Map(PRATICAS
   .filter(item => item.id !== "pratica-trocar")
   .map(item => [item.habilidade as string, item.id]));

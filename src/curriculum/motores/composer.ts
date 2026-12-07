@@ -2,7 +2,7 @@ import { Question, Track, Progress } from "../../types";
 import { computeUnlockStatus } from "./unlockEngine";
 import { RadarEngine } from "./radarEngine";
 import { prescribeMisconceptionRescue } from "./rescuePlanner";
-import { beginAulaProgressSession, stampAulaQuestion } from "./aulaProgressContext";
+import { beginAulaProgressSession, getAulaSourceLevel, stampAulaQuestion, type AulaQuestion } from "./aulaProgressContext";
 import { ALL_MATH_TRACKS } from "./curriculum";
 
 /**
@@ -65,6 +65,7 @@ const shuffleOpts = (q: Question): Question => {
   const c = JSON.parse(JSON.stringify(q)) as Question;
   delete (c as any).review;
   delete (c as any).sig;
+  delete (c as AulaQuestion).adaptSourceLevel;
   if (c.kind !== "groups" && Array.isArray(c.options)) {
     const a = [...c.options];
     for (let i = a.length - 1; i > 0; i--) {
@@ -246,6 +247,10 @@ export function composeAula(tracks: Track[], progOf: ProgOf, total = AULA_ADAPTI
       return null;
     }
   };
+  const genFronteira = (): AulaQuestion | null => {
+    const q = gen(plan.fronteira);
+    return q && { ...q, adaptSourceLevel: true };
+  };
 
   // Banco de erros por SOURCE. Um resgate planejado para A não pode consumir B.
   // Recolocamos `review` e `sig` depois de embaralhar as opções porque
@@ -254,7 +259,7 @@ export function composeAula(tracks: Track[], progOf: ProgOf, total = AULA_ADAPTI
   for (const t of tracks) {
     const sourceBank: Question[] = [];
     for (const item of progOf(t.id).bank || []) {
-      const stamped = stampAulaQuestion(shuffleOpts(item.q), t, lvlOf(t), progOf(t.id));
+      const stamped = stampAulaQuestion(shuffleOpts(item.q), t, (item.q as AulaQuestion).sourceLevel ?? lvlOf(t), progOf(t.id));
       sourceBank.push({ ...stamped, review: true, sig: item.sig });
     }
     for (let i = sourceBank.length - 1; i > 0; i--) {
@@ -324,7 +329,7 @@ export function composeAula(tracks: Track[], progOf: ProgOf, total = AULA_ADAPTI
 
   // 2. FRONTEIRA — maior parte da prática fica no alvo conceitual dominante.
   for (let i = 0; i < 5; i++) {
-    addDistinta(() => gen(plan.fronteira));
+    addDistinta(genFronteira);
   }
 
   // 3. RESGATE — a auditoria seguinte verificará questionBudget ponta a ponta.
@@ -339,7 +344,7 @@ export function composeAula(tracks: Track[], progOf: ProgOf, total = AULA_ADAPTI
 
   // Preenche o orçamento restante com a própria fronteira, nunca com assunto aleatório.
   while (qs.length < total - 1) {
-    if (!addDistinta(() => gen(plan.fronteira) || gen(plan.aquecimento, 1))) break;
+    if (!addDistinta(() => genFronteira() || gen(plan.aquecimento, 1))) break;
   }
   const final = qs.slice(0, total - 1);
 
@@ -368,7 +373,15 @@ export function buildAulaTrack(tracks: Track[], progOf: ProgOf, _grade: string =
       icon: "📚",
       color: "#4F46E5",
       dark: "#3730A3",
-      gen: () => qs[i++ % qs.length],
+      gen: () => {
+        const preparada = qs[i++ % qs.length] as AulaQuestion;
+        const fronteira = plan.fronteira;
+        if (!preparada?.adaptSourceLevel || !fronteira) return preparada;
+        const progresso = progOf(fronteira.id);
+        const nivel = Math.min(5, Math.max(1, getAulaSourceLevel(fronteira.id) ?? progresso.lvl));
+        if (nivel === preparada.sourceLevel) return preparada;
+        return stampAulaQuestion(fronteira.gen(nivel), fronteira, nivel, progresso);
+      },
       totalQ: qs.length || total,
     } as Track,
   };

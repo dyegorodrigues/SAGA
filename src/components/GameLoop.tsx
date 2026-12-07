@@ -1012,7 +1012,8 @@ export function GameLoop({
             <button
               onClick={() => {
                 sfx.tick();
-                restart();
+                if (track.id === "aula") onExit();
+                else restart();
               }}
               className="w-full relative overflow-hidden select-none transition-all cursor-pointer active:translate-y-1 py-4 text-xl text-white font-bold"
               style={{
@@ -1023,7 +1024,7 @@ export function GameLoop({
                 borderRadius: 8,
               }}
             >
-              {practiceMode ? "Mais 4 exercícios" : "Jogar de novo"}
+              {track.id === "aula" ? "Ver meu próximo passo" : practiceMode ? "Mais 4 exercícios" : "Jogar de novo"}
             </button>
           )}
 
@@ -1044,7 +1045,7 @@ export function GameLoop({
             Trocar por Amiguinhos
           </button>}
 
-          <button
+          {track.id !== "aula" && <button
             onClick={() => {
               sfx.tick();
               onExit();
@@ -1060,7 +1061,7 @@ export function GameLoop({
             }}
           >
             Ver Outros Jogos
-          </button>
+          </button>}
         </div>
       </div>
     );

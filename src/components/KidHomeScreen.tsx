@@ -15,7 +15,7 @@ import { praticaInicial } from "../curriculum/motores/praticaInicial";
 import { LevelPickerModal } from "./home/LevelPickerModal";
 import { WardrobeModal } from "./home/WardrobeModal";
 
-import { planAula, RescuePlanItem } from "../curriculum/motores/composer";
+import { canonicalSenseiTracks, planAula, RescuePlanItem } from "../curriculum/motores/composer";
 import { prescribeCausalJardim } from "../curriculum/motores/jardimCausalPrescription";
 import { chooseSenseiEntry } from "../curriculum/motores/senseiOrchestrator";
 import { prescribeSenseiDojo } from "../curriculum/motores/senseiDojoPrescription";
@@ -29,6 +29,8 @@ interface KidHomeProps {
   coins: number;
   streak: number;
   albumCount: number;
+  openTutor?: boolean;
+  todayMissions?: number;
   /** Abre a trilha pelo automático ou mantém o nível escolhido durante a rodada. */
   onTrackLvl: (t: Track, lvl?: number, modo?: "prescribed" | "review") => void;
   onMixed: () => void;
@@ -50,6 +52,8 @@ export function KidHomeScreen({
   coins,
   streak,
   albumCount,
+  openTutor = false,
+  todayMissions = 0,
   onTrackLvl,
   onMixed,
   onAula,
@@ -70,7 +74,7 @@ export function KidHomeScreen({
   const aulaPlan = useMemo(() => {
     const progOf = (tid: string) =>
       prog[tid] || { lvl: 1, streak: 0, bad: 0, stars: 0, ok: 0, tot: 0, bank: [], mast: 0 };
-    return planAula(tracks, progOf);
+    return planAula(canonicalSenseiTracks(tracks), progOf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tracks, prog]);
 
@@ -115,7 +119,9 @@ export function KidHomeScreen({
   }, [tracks, prog]);
 
   // Seletor de nível 🎯 (pedido do Zeus: ver e escolher os exercícios de cada nível)
-  const [activeShellTab, setActiveShellTab] = useState<"sensei" | "jornada" | "dojo" | "oficina" | "perfil">(() => (window.localStorage.getItem("mk-active-tab") || "sensei") as any);
+  const [activeShellTab, setActiveShellTab] = useState<"sensei" | "jornada" | "dojo" | "oficina" | "perfil">(
+    () => openTutor ? "sensei" : (window.localStorage.getItem("mk-active-tab") || "sensei") as any,
+  );
   React.useEffect(() => { window.localStorage.setItem("mk-active-tab", activeShellTab); }, [activeShellTab]);
   const [pickerTrack, setPickerTrack] = useState<Track | null>(null);
   const pickerTemple = senseiDojoTempleById(pickerTrack?.id);
@@ -184,6 +190,7 @@ export function KidHomeScreen({
           <SenseiTab
             kid={kid} prog={prog} aulaPlan={aulaPlan} tracks={tracks} unlockStatus={unlockStatus}
             senseiEntry={senseiEntry} dojoPrescription={dojoPrescription}
+            todayMissions={todayMissions}
             mixedAvailable={mixedAvailable}
             onMatricula={onMatricula} onAula={startSenseiMission} onSenseiDojo={startSenseiDojoMission}
             onTrack={setPickerTrack} onMixed={onMixed} setActiveShellTab={(t: any) => setActiveShellTab(t)}

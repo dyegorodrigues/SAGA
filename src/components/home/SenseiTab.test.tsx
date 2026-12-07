@@ -153,6 +153,7 @@ describe("SenseiTab — Jardim causal", () => {
 
     expect(screen.getByText(/Hoje · deixar rápido/)).toBeTruthy();
     expect(screen.getByText(/Ficar rápido em: Jardim · Olhômetro Relâmpago/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Mais$/ }));
     expect(screen.getByText(/Você já entende:/)).toBeTruthy();
     expect(screen.getByText("Subitização perceptual (Olhômetro)")).toBeTruthy();
     expect(screen.getByText(/curtinhos, para ficar rápido/)).toBeTruthy();

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Progress, Track } from "../../types";
 import { ALL_MATH_TRACKS } from "./curriculum";
+import { prepareAulaSourceForAnswer, type AulaQuestion } from "./aulaProgressContext";
+import { applyJourneyAnswer } from "./progressEngine";
 import {
   AULA_ADAPTIVE_MAX,
   AULA_ADAPTIVE_MIN,
@@ -94,5 +96,28 @@ describe("Sensei — domínio é autoridade curricular", () => {
     expect(pre.track.totalQ).toBe(ano2.track.totalQ);
     expect(pre.plan.fronteira?.id).toBe(ano2.plan.fronteira?.id);
     expect(pre.track.name).toBe("Aula do Dia");
+  });
+
+  it("o Tutor sobe e recua na rodada, sem usar aquecimento anterior para promover", () => {
+    const trackBase = { ...fakeTrack("N1.01"), gen: (level: number) => ({
+      kind: "plain" as const, prompt: `Exercício ${level}`, answer: 1, options: [{ label: "1", value: 1 }],
+    }) };
+    const base = progress({ lvl: 2, maxLvl: 2, streak: 2 });
+    const { track, plan } = buildAulaTrack([trackBase], id => id === trackBase.id ? base : progress());
+    expect(plan.fronteira?.id).toBe(trackBase.id);
+    const tentativa = { durationMs: 2000, helpUsed: false, isReview: false, practiceDay: "2026-12-07" };
+    const fazer = (nivel: number, recuperado = false) => {
+      const q = track.gen(1) as AulaQuestion;
+      expect(q.sourceLevel).toBe(nivel);
+      prepareAulaSourceForAnswer(q);
+      return applyJourneyAnswer(progress(), true, false, { ...tentativa, recoveredAfterError: recuperado }).progress;
+    };
+    expect(fazer(1)).toMatchObject({ lvl: 2, streak: 2 });
+    expect(fazer(1)).toMatchObject({ lvl: 2, streak: 2 });
+    expect(fazer(2)).toMatchObject({ lvl: 3, streak: 0 });
+    expect(fazer(3, true)).toMatchObject({ lvl: 3, bad: 1 });
+    expect(fazer(3, true)).toMatchObject({ lvl: 3, bad: 2 });
+    expect(fazer(3, true)).toMatchObject({ lvl: 2, maxLvl: 3, bad: 0 });
+    expect(fazer(2)).toMatchObject({ lvl: 2, maxLvl: 3, streak: 1 });
   });
 });

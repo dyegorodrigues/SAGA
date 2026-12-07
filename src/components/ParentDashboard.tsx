@@ -1,10 +1,28 @@
 import React, { useState } from "react";
-import { State, Kid, Track } from "../types";
-import { CURRICULUM } from "../curriculum/motores/curriculum";
+import { State, Kid } from "../types";
+import { ALL_MATH_TRACKS } from "../curriculum/motores/curriculum";
+import { praticaInicial } from "../curriculum/motores/praticaInicial";
 import { auth, linkAnonymousWithGoogle } from "../lib/firebase";
-import { C, FONT, StarChip, LevelDots, SoundBtn, MiniBars, StatChip, calcStreak, sumWindow, accWindow, TOTAL_STICKERS, sfx, THEME_EMOJIS, THEMES, Mascote } from "./Mascot";
+import { getKidLifetimeXp } from "../lib/gamificationProgress";
+import { localDay } from "../utils/calendarDay";
+import { C, FONT, LevelDots, SoundBtn, MiniBars, StatChip, calcStreak, sumWindow, TOTAL_STICKERS, sfx, THEME_EMOJIS, THEMES, Mascote } from "./Mascot";
 import { PedagogicalEditor } from "./PedagogicalEditor";
 import { MasteryDimensions } from "./parent/MasteryDimensions";
+
+function baixarCopiaDosPerfis(state: State) {
+  const arquivo = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(arquivo);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `saga-perfis-${localDay()}.json`;
+  document.body.appendChild(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
 
 interface ParentProps {
   state: State;
@@ -18,6 +36,7 @@ interface ParentProps {
   onBack: () => void;
   onUpdateState: (newState: State) => void;
   userEmail?: string | null;
+  onAccountLinked?: (email: string) => void;
   onLogout?: () => void;
   onTriggerAdmin?: () => void;
 }
@@ -36,6 +55,7 @@ export function ParentDashboard({
 
   onUpdateState,
   userEmail,
+  onAccountLinked,
   onLogout,
   onTriggerAdmin,
 }: ParentProps) {
@@ -64,11 +84,9 @@ export function ParentDashboard({
     setLinkMsg(null);
     sfx.level();
     try {
-      const { email, state: linkedState } = await linkAnonymousWithGoogle();
-      setLinkMsg({ text: "Conta vinculada com sucesso! Seu progresso agora está 100% seguro para sempre! 🎉", isError: false });
-      if (linkedState) {
-        onUpdateState(linkedState);
-      }
+      const { email } = await linkAnonymousWithGoogle();
+      onAccountLinked?.(email);
+      setLinkMsg({ text: "Conta Google vinculada.", isError: false });
     } catch (err: any) {
       console.error(err);
       if (err.code === "auth/credential-already-in-use") {
@@ -80,11 +98,6 @@ export function ParentDashboard({
       setLinking(false);
     }
   };
-
-  // AI states
-  const [aiReport, setAiReport] = useState<Record<string, string>>({});
-  const [loadingReport, setLoadingReport] = useState<Record<string, boolean>>({});
-  const [aiError, setAiError] = useState<Record<string, string>>({});
 
   const tryGate = () => {
     if (parseInt(val, 10) === gate.a * gate.b) {
@@ -99,123 +112,6 @@ export function ParentDashboard({
       setVal("");
       sfx.wrong();
     }
-  };
-
-  const generateAIReport = async (kid: Kid, statsSummary: any) => {
-    setLoadingReport((prev) => ({ ...prev, [kid.id]: true }));
-    setAiError((prev) => ({ ...prev, [kid.id]: "" }));
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => {
-      controller.abort();
-    }, 15000);
-
-    try {
-      const token = auth.currentUser ? await auth.currentUser.getIdToken() : null;
-      const response = await fetch("/api/analyze-progress", {
-        method: "POST",
-        headers: { 
-          "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          kidName: kid.name,
-          grade: kid.grade === "pre" ? "Pré-escola (4 anos)" : "1º Ano (6 anos)",
-          stats: statsSummary,
-          recentLogs: state.log[kid.id] || [],
-        }),
-      });
-
-      clearTimeout(timeoutId);
-
-      if (response.status === 429) {
-        const limited = await response.json();
-        setAiError((prev) => ({ ...prev, [kid.id]: limited.error || "Limite diário de relatórios atingido. Tente novamente amanhã." }));
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error("Erro de conexão");
-      }
-
-      const data = await response.json();
-      setAiReport((prev) => ({ ...prev, [kid.id]: data.report }));
-    } catch (e: any) {
-      clearTimeout(timeoutId);
-      // Premium dynamic offline pediatric diagnostic fallback
-      const totalStars = statsSummary?.stars || 0;
-      const totalOk = statsSummary?.ok || 0;
-      const totalQuestions = statsSummary?.tot || 1;
-      const accuracy = Math.round((totalOk / totalQuestions) * 100) || 100;
-      const activeGrade = kid.grade === "pre" ? "Pré-escola (4 anos)" : "1º Ano (6 anos)";
-
-      const offlineReport = `### 🌟 Pontos Fortes do Aprendizado
-* **Dedicação e Esforço Brilhante**: ${kid.name} já conquistou um total magnífico de **${totalStars} estrelas** jogando os portais!
-* **Excelente Índice de Precisão**: Apresenta uma precisão incrível de **${accuracy}%** nas atividades matemáticas concluídas na ${activeGrade}.
-* **Raciocínio Lógico Ativo**: Demonstra excelente concentração ao ler os problemas lúdicos e selecionar as respostas corretas.
-
-### 🎯 Áreas para Praticar com Atenção
-* **Revisão Sistemática**: Recomendamos continuar jogando as missões recomendadas da Jornada Mágica para fixar as fórmulas e a contagem.
-* **Construção de Habilidades**: Treinar pequenas sessões de 5 minutos diariamente ajudará a estender a trilha e dominar os níveis mais avançados sem cansaço.
-
-### 🎲 Brincadeiras Reais Recomendadas
-* **Caça aos Números e Objetos**: Brinquem de esconder brinquedos pela sala e dar instruções como: "Ache 3 carrinhos verdes e 2 azuis. Quantos você achou no total?".
-* **Contando Lanchinhos**: Dividam pequenos lanches (como uvas ou biscoitos) e façam somas e subtrações reais na mesa antes de comer! É muito divertido e saboroso!`;
-
-      setAiReport((prev) => ({ ...prev, [kid.id]: offlineReport }));
-    } finally {
-      setLoadingReport((prev) => ({ ...prev, [kid.id]: false }));
-    }
-  };
-
-  // Simple and highly robust markdown parser to JSX
-  const renderMarkdown = (text: string) => {
-    if (!text) return null;
-    const lines = text.split("\n");
-    return lines.map((line, idx) => {
-      const trimmed = line.trim();
-      if (!trimmed) return <div key={idx} className="h-2" />;
-
-      // Header H3
-      if (trimmed.startsWith("###")) {
-        return (
-          <h3 key={idx} className="font-bold text-slate-800 text-base mt-4 mb-2 border-b pb-1" style={{ fontFamily: FONT }}>
-            {trimmed.replace(/^###\s*/, "")}
-          </h3>
-        );
-      }
-      // Header H4
-      if (trimmed.startsWith("####")) {
-        return (
-          <h4 key={idx} className="font-bold text-slate-700 text-sm mt-3 mb-1" style={{ fontFamily: FONT }}>
-            {trimmed.replace(/^####\s*/, "")}
-          </h4>
-        );
-      }
-
-      // Bullet List
-      if (trimmed.startsWith("-") || trimmed.startsWith("*")) {
-        const rawContent = trimmed.replace(/^[-*]\s*/, "");
-        return (
-          <li key={idx} className="text-sm text-slate-600 ml-4 list-disc mb-1.5 leading-relaxed">
-            {parseBoldText(rawContent)}
-          </li>
-        );
-      }
-
-      // Default paragraph
-      return (
-        <p key={idx} className="text-sm text-slate-600 mb-2 leading-relaxed">
-          {parseBoldText(trimmed)}
-        </p>
-      );
-    });
-  };
-
-  const parseBoldText = (text: string) => {
-    const parts = text.split(/\*\*(.*?)\*\*/g);
-    return parts.map((part, i) => (i % 2 === 1 ? <strong key={i} className="text-slate-800 font-bold">{part}</strong> : part));
   };
 
   if (!unlocked) {
@@ -339,7 +235,7 @@ export function ParentDashboard({
                   disabled={linking}
                   className="text-[9px] bg-emerald-600 hover:bg-emerald-700 font-extrabold text-white px-2 py-0.5 rounded transition-all cursor-pointer border-none outline-none animate-pulse"
                 >
-                  {linking ? "Vinculando..." : "Salvar no Google 🔒"}
+                  {linking ? "Vinculando..." : "Vincular conta Google"}
                 </button>
               )}
               <button
@@ -425,47 +321,35 @@ export function ParentDashboard({
         <>
           {state.kids.map((k) => {
         const prog = state.progress[k.id] || {};
-        const gradeId = k.grade === "pre" ? "F0" : (k.grade === "ano1" ? "F1" : "F2");
-        const mod = CURRICULUM.find(m => m.id === gradeId);
-        const tracks = mod ? mod.tracks : [];
-        const totStars = Object.values(prog).reduce((s, t) => s + (t.stars || 0), 0);
+        const tracks = Object.entries(prog)
+          .filter(([, resultado]) => resultado.tot || resultado.dom)
+          .flatMap(([id]) => {
+            const pratica = praticaInicial(id);
+            if (pratica) return [{ ...pratica, name: `Prática · ${pratica.name}` }];
+            const track = ALL_MATH_TRACKS.find(t => t.id === id);
+            return track ? [track] : [];
+          });
+        const xp = getKidLifetimeXp(k.id, state);
+        const moedas = state.coins[k.id] ?? 0;
+        const fluencia = Object.values(state.dojoTracks?.[k.id] ?? {}).reduce(
+          (resumo, trilha) => ({
+            rodadas: resumo.rodadas + (trilha.rounds ?? 0),
+            itens: resumo.itens + (trilha.attempts ?? 0),
+            acertos: resumo.acertos + (trilha.correct ?? 0),
+          }),
+          { rodadas: 0, itens: 0, acertos: 0 },
+        );
         const lg = state.log[k.id] || [];
-        const win = period === 0 ? 3650 : period;
-        const sw = sumWindow(lg, 0, win - 1);
-        const accA = sw.tot ? Math.round((sw.ok / sw.tot) * 100) : null;
-        const accB = period === 0 ? null : accWindow(lg, win, 2 * win - 1);
-        const tempoMedio = sw.tot && sw.t ? (sw.t / sw.tot / 1000).toFixed(1).replace(".", ",") + "s" : "—";
+        const sw = sumWindow(lg, 0, period - 1);
+        const tempoMedio = sw.tot && sw.t ? (sw.t / sw.tot / 1000).toFixed(1).replace(".", ",") + " s" : "—";
         const naRevisao = Object.values(prog).reduce((s, t) => s + ((t.bank && t.bank.length) || 0), 0);
         const streak = calcStreak(lg);
-        const mast = Object.values(prog).reduce((s, t) => s + (t.mast || 0), 0);
+        const dominadas = tracks.filter(t => prog[t.id].dom).length;
         const stickers = (state.album[k.id] || []).length;
 
-        const rated = tracks
-          .map((t) => ({ t, p: prog[t.id] || { lvl: 1, streak: 0, bad: 0, stars: 0, ok: 0, tot: 0, bank: [], mast: 0 } }))
-          .filter((x) => x.p.tot >= 5)
-          .map((x) => ({ icon: x.t.icon, name: x.t.name, acc: Math.round((x.p.ok / x.p.tot) * 100) }));
-
-        const best = rated.length ? rated.reduce((a, b) => (b.acc > a.acc ? b : a)) : null;
-        const worst = rated.length > 1 ? rated.reduce((a, b) => (b.acc < a.acc ? b : a)) : null;
-
-        const statsSummary = {
-          totalAnswers: sw.tot,
-          correctAnswers: sw.ok,
-          precision: accA,
-          averageTimeSeconds: tempoMedio,
-          masteredTracks: mast,
-          stickersUnlocked: stickers,
-          activeStreak: streak,
-          currentLevels: tracks.map((t) => ({
-            name: t.name,
-            level: (prog[t.id] || {}).lvl || 1,
-            totalPlayed: (prog[t.id] || {}).tot || 0,
-            precision: (prog[t.id] || {}).tot ? Math.round(((prog[t.id] || {}).ok / (prog[t.id] || {}).tot) * 100) : null,
-          })),
-        };
-
         return (
-          <div
+          <section
+            aria-label={k.name}
             key={k.id}
             className="mb-6 text-left"
             style={{
@@ -483,102 +367,28 @@ export function ParentDashboard({
                   {k.name}
                 </div>
                 <div style={{ color: C.sub, fontWeight: 700, fontSize: 12 }}>
-                  {k.grade === "pre" ? "👦 Pré-escola • 4–5 anos" : "🚀 1º ano • 6–7 anos"}
+                  {k.grade === "pre" ? "Pré-escola" : k.grade === "ano1" ? "1º ano" : "2º ano"}
                 </div>
               </div>
-              <StarChip n={totStars} />
             </div>
 
-            {/* AI Pedagogical Report Section */}
-            <div className="mt-4 p-4 rounded-2xl bg-indigo-50 border border-indigo-100/50">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xl">🤖</span>
-                <span className="font-bold text-sm text-indigo-950" style={{ fontFamily: FONT }}>
-                  Relatório Pedagógico IA (Gemini)
-                </span>
-              </div>
-              <p className="text-xs text-indigo-700/80 font-medium mb-3">
-                A IA analisará o comportamento de {k.name} e criará uma avaliação pedagógica com pontos fortes, atenção e sugestões de jogos reais.
-              </p>
-
-              {aiReport[k.id] ? (
-                <div className="bg-white rounded-xl p-3 shadow-inner border border-slate-100/60 max-h-80 overflow-y-auto mb-3">
-                  {renderMarkdown(aiReport[k.id])}
-                </div>
-              ) : null}
-
-              {aiError[k.id] ? (
-                <p className="text-xs text-rose-500 font-bold mb-3">
-                  ❌ Erro: {aiError[k.id]}
-                </p>
-              ) : null}
-
-              <button
-                onClick={() => {
-                  sfx.tick();
-                  generateAIReport(k, statsSummary);
-                }}
-                disabled={loadingReport[k.id]}
-                className="w-full text-white font-bold py-2.5 px-4 rounded-xl text-xs select-none cursor-pointer transition-all active:translate-y-0.5 flex items-center justify-center gap-2"
-                style={{
-                  fontFamily: FONT,
-                  background: C.grape,
-                  boxShadow: `0 4px 0 ${C.grapeDark}`,
-                  opacity: loadingReport[k.id] ? 0.75 : 1,
-                }}
-              >
-                {loadingReport[k.id] ? (
-                  <>
-                    <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
-                    Analisando dados do aprendizado...
-                  </>
-                ) : aiReport[k.id] ? (
-                  "🔄 Atualizar Relatório de IA"
-                ) : (
-                  "✨ Gerar Relatório de IA"
-                )}
-              </button>
-            </div>
-
-            {/* Individual track levels */}
-            <div className="mt-4 flex flex-col gap-2">
-              <div className="font-bold text-sm text-slate-500 mb-1" style={{ fontFamily: FONT }}>
-                Desempenho por Portal:
-              </div>
-              {tracks.map((t) => {
-                const p = prog[t.id] || { lvl: 1, streak: 0, bad: 0, stars: 0, ok: 0, tot: 0, bank: [], mast: 0 };
-                const acc = p.tot ? Math.round((p.ok / p.tot) * 100) + "%" : "—";
-                return (
-                  <div key={t.id} style={{ background: C.soft, borderRadius: 14, padding: "8px 10px" }}>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl">{t.icon}</span>
-                      <span className="flex-1 font-semibold text-sm text-slate-800" style={{ fontFamily: FONT }}>
-                        {t.name}
-                      </span>
-                      <LevelDots lvl={p.lvl} conquered={p.maxLvl} dom={p.dom} color={t.color} />
-                      <span className="font-bold text-xs text-slate-500 w-10 text-right">
-                        {acc}
-                      </span>
-                      <span className="font-bold text-xs text-amber-600 w-11 text-right">
-                        ⭐ {p.stars || 0}
-                      </span>
-                    </div>
-                    <MasteryDimensions progress={p} />
-                  </div>
-                );
-              })}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <StatChip>XP acumulado · {xp}</StatChip>
+              <StatChip>Saldo de moedas · {moedas}</StatChip>
+              <StatChip>Rodadas de fluência concluídas · {fluencia.rodadas}</StatChip>
+              {fluencia.itens > 0 && <StatChip>Acertos medidos na fluência · {fluencia.acertos}/{fluencia.itens}</StatChip>}
             </div>
 
             {/* Performance Over Time Chart */}
             <div className="mt-4" style={{ background: C.soft, borderRadius: 18, padding: "12px 14px" }}>
               <div className="mb-2 flex items-center justify-between gap-1.5">
-                <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: 13, color: C.ink }}>
-                  Atividade Diária
-                </div>
+                <h3 style={{ fontFamily: FONT, fontWeight: 700, fontSize: 13, color: C.ink }}>Atividade diária</h3>
                 <div className="flex gap-1">
                   {[7, 14, 30].map((d) => (
                     <button
                       key={d}
+                      aria-label={`Últimos ${d} dias`}
+                      aria-pressed={period === d}
                       onClick={() => {
                         sfx.tick();
                         setPeriod(d);
@@ -596,28 +406,51 @@ export function ParentDashboard({
                 </div>
               </div>
 
-              <MiniBars log={lg} days={period} />
-              <div style={{ fontSize: 10, fontWeight: 800, color: C.sub, marginTop: 4, textAlign: "center" }}>
-                barra verde = acertos • barra cinza = total jogado
-              </div>
-
-              {/* Stats Chips */}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <StatChip>
-                  🎯 Precisão: {accA == null ? "—" : accA + "%"}
-                  {accA != null && accB != null ? (accA >= accB ? " ▲" : " ▼") : ""}
-                </StatChip>
-                <StatChip>⏱️ Ritmo Médio: {tempoMedio}</StatChip>
-                <StatChip>📝 Na revisão: {naRevisao}</StatChip>
-                <StatChip>🔥 Sequência: {streak}d</StatChip>
-                <StatChip>🧠 {mast} dominadas</StatChip>
-                <StatChip>🎁 Álbum: {stickers}/{TOTAL_STICKERS}</StatChip>
-                {best && <StatChip>🥇 Forte: {best.icon} {best.acc}%</StatChip>}
-                {worst && worst.acc < 75 && (
-                  <StatChip>⚠️ Reforçar: {worst.icon} {worst.acc}%</StatChip>
-                )}
-              </div>
+              {sw.tot > 0 ? (
+                <>
+                  <MiniBars log={lg} days={period} />
+                  <div className="mt-1 text-center text-xs font-semibold text-slate-600">
+                    Verde indica acertos registrados e cinza indica o total.
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <StatChip>Acertos registrados · {sw.ok}/{sw.tot}</StatChip>
+                    <StatChip>Questões sem acerto registrado · {sw.tot - sw.ok}</StatChip>
+                    <StatChip>Tempo médio por questão · {tempoMedio}</StatChip>
+                    <StatChip>Dias seguidos de prática · {streak}</StatChip>
+                  </div>
+                  <p className="mt-2 text-xs text-slate-600">
+                    A prática registra o acerto ao concluir a questão, inclusive após nova tentativa. No Jardim, vale a primeira tentativa sem ajuda.
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-slate-600">Nenhuma questão registrada nos últimos {period} dias.</p>
+              )}
             </div>
+
+            {tracks.length > 0 && (
+              <div className="mt-4 flex flex-col gap-2">
+                <h3 className="text-sm font-bold text-slate-700" style={{ fontFamily: FONT }}>Habilidades com progresso registrado</h3>
+                <div className="flex flex-wrap gap-2">
+                  <StatChip>Na revisão · {naRevisao}</StatChip>
+                  <StatChip>Habilidades dominadas · {dominadas}</StatChip>
+                  <StatChip>Figurinhas · {stickers}/{TOTAL_STICKERS}</StatChip>
+                </div>
+                {tracks.map((t) => {
+                  const p = prog[t.id];
+                  return (
+                    <div key={t.id} style={{ background: C.soft, borderRadius: 14, padding: "8px 10px" }}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xl" aria-hidden="true">{t.icon}</span>
+                        <span className="flex-1 font-semibold text-sm text-slate-800" style={{ fontFamily: FONT }}>{t.name}</span>
+                        <LevelDots lvl={p.lvl} conquered={p.maxLvl} dom={p.dom} color={t.color} />
+                      </div>
+                      <p className="mt-1 text-xs text-slate-600">Nível atual {p.lvl}{p.tot > 0 && ` · ${p.ok}/${p.tot} acertos registrados`}</p>
+                      <MasteryDimensions progress={p} />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Reset data */}
             <div className="flex flex-col items-start gap-1">
@@ -650,9 +483,25 @@ export function ParentDashboard({
                 </div>
               )}
             </div>
-          </div>
+          </section>
         );
       })}
+
+      {state.kids.length > 0 && (
+        <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
+          <p id="aviso-copia-dos-perfis" className="mb-2 text-sm text-slate-600">
+            O arquivo contém nomes, progresso e dados de todos os perfis da família. Guarde-o em um local privado.
+          </p>
+          <button
+            type="button"
+            onClick={() => baixarCopiaDosPerfis(state)}
+            aria-describedby="aviso-copia-dos-perfis"
+            className="min-h-11 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-bold text-white"
+          >
+            Baixar cópia dos perfis
+          </button>
+        </div>
+      )}
 
       {/* Edit child names & avatars */}
       {!edit ? (
@@ -919,7 +768,7 @@ export function ParentDashboard({
               ⚠️ EXCLUIR TUDO E RECOMEÇAR?
             </div>
             <p className="text-[11px] text-rose-700 mb-4 font-semibold leading-relaxed">
-              Isso apagará permanentemente todos os perfis de crianças, estrelas, figurinhas e históricos de jogos do aplicativo na nuvem e neste dispositivo. Não é possível desfazer.
+              Esta ação remove os perfis, estrelas, figurinhas e históricos de jogos exibidos no aplicativo. A exclusão é permanente.
             </p>
             <div className="flex justify-center gap-3">
               <button

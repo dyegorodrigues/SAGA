@@ -18,6 +18,7 @@ export type AulaQuestion = Question & {
   sourceTrackId?: string;
   sourceGraphId?: string;
   sourceLevel?: number;
+  adaptSourceLevel?: true;
 };
 
 type RoutedProgress = Progress & {
@@ -26,6 +27,7 @@ type RoutedProgress = Progress & {
 
 const progressByTrack = new Map<string, Progress>();
 let pendingSourceTrackId: string | null = null;
+let pendingSourceLevel: number | undefined;
 
 function cloneProgress(progress: Progress): Progress {
   return {
@@ -59,6 +61,7 @@ function stripMarker(progress: Progress): Progress {
 export function beginAulaProgressSession(): void {
   progressByTrack.clear();
   pendingSourceTrackId = null;
+  pendingSourceLevel = undefined;
   clearTelemetryAulaSource();
 }
 
@@ -66,6 +69,10 @@ export function beginAulaProgressSession(): void {
 export function registerAulaSourceProgress(trackId: string, progress: Progress): void {
   if (!trackId || trackId === "aula" || progressByTrack.has(trackId)) return;
   progressByTrack.set(trackId, cloneProgress(progress));
+}
+
+export function getAulaSourceLevel(trackId: string): number | undefined {
+  return progressByTrack.get(trackId)?.lvl;
 }
 
 /**
@@ -92,8 +99,9 @@ export function stampAulaQuestion(
  * qualquer tentativa abandonada de uma aula anterior.
  */
 export function prepareAulaSourceForAnswer(question: Question): void {
-  const sourceTrackId = (question as AulaQuestion).sourceTrackId;
+  const { sourceTrackId, sourceLevel } = question as AulaQuestion;
   pendingSourceTrackId = sourceTrackId && sourceTrackId !== "aula" ? sourceTrackId : null;
+  pendingSourceLevel = pendingSourceTrackId ? sourceLevel : undefined;
   setTelemetryAulaSource(pendingSourceTrackId ?? undefined);
 }
 
@@ -104,13 +112,16 @@ export function prepareAulaSourceForAnswer(question: Question): void {
 export function consumeAulaSourceProgress(fallback: Progress): {
   progress: Progress;
   sourceTrackId?: string;
+  sourceLevel?: number;
 } {
   const sourceTrackId = pendingSourceTrackId ?? undefined;
+  const sourceLevel = pendingSourceLevel;
   pendingSourceTrackId = null;
+  pendingSourceLevel = undefined;
   if (!sourceTrackId) return { progress: fallback };
 
   const source = progressByTrack.get(sourceTrackId) ?? fallback;
-  return { progress: cloneProgress(source), sourceTrackId };
+  return { progress: cloneProgress(source), sourceTrackId, sourceLevel };
 }
 
 /** Marca o commit transitório e atualiza o snapshot para outra questão do mesmo source na mesma missão. */
